@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>10秒分镜抽卡器 - 今天也是无聊的一天</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #fff5f8; color: #4a2a35; min-height: 100vh; line-height: 1.6; }
+.container { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; }
+.back-row { margin-bottom: 8px; }
+.btn-back { display: inline-flex; align-items: center; gap: 4px; padding: 8px 16px; border-radius: 18px; border: 1px solid #f0dce3; background: #fff; color: #8a6a75; font-size: 13px; cursor: pointer; text-decoration: none; }
+.btn-back:hover { border-color: #d4a853; color: #d4a853; }
+.header { text-align: center; padding: 12px 0 20px; }
+.page-title { font-size: 28px; font-weight: 800; color: #d4a853; display: block; }
+.page-subtitle { font-size: 14px; color: #8a6a75; margin-top: 4px; display: block; }
+.option-section { margin-bottom: 16px; }
+.option-label { font-size: 14px; font-weight: 600; color: #4a2a35; margin-bottom: 8px; display: block; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; align-items: center; padding: 8px 16px; border-radius: 18px; border: 2px solid #f0dce3; background: #fff; color: #8a6a75; font-size: 13px; cursor: pointer; user-select: none; transition: all 0.15s; flex-shrink: 0; }
+.tag:hover { border-color: #e0c070; }
+.tag.active { background: #d4a853; color: #fff; border-color: #d4a853; }
+.draw-area { padding: 20px 0 16px; }
+.btn-draw { width: 100%; padding: 18px; border-radius: 20px; background: linear-gradient(135deg, #c4903a, #d4a853, #e0c070); color: #fff; font-size: 20px; font-weight: 700; border: none; cursor: pointer; letter-spacing: 2px; box-shadow: 0 6px 24px rgba(180,140,80,0.3); transition: all 0.2s; }
+.btn-draw:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-draw:active { transform: scale(0.96); }
+.btn-draw.rolling { opacity: 0.7; pointer-events: none; }
+.result-area { margin-top: 8px; display: none; }
+.result-area.show { display: block; }
+.result-card { position: relative; background: #fff; border-radius: 20px; padding: 28px 20px 20px; border: 2px solid #f0dce3; box-shadow: 0 4px 24px rgba(180,120,140,0.1); animation: cardIn 0.5s ease-out; }
+@keyframes cardIn { 0% { opacity: 0; transform: translateY(20px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+.result-card.card-common { border-color: #d0d8e0; }
+.result-card.card-highlight { border-color: #6bc9c5; }
+.result-card.card-hot { border-color: #f0c060; }
+.result-card.card-legendary { border-color: #e870d4; }
+.rarity-badge { position: absolute; top: 14px; right: 14px; padding: 4px 14px; border-radius: 14px; font-size: 12px; font-weight: 700; }
+.badge-common { background: rgba(139,157,195,0.15); color: #8b9dc3; }
+.badge-highlight { background: rgba(107,201,197,0.15); color: #3a9d98; }
+.badge-hot { background: rgba(240,160,80,0.15); color: #e09030; }
+.badge-legendary { background: linear-gradient(135deg, rgba(232,112,212,0.2), rgba(240,160,80,0.2)); color: #c060b0; }
+.result-title { font-size: 22px; font-weight: 700; color: #4a2a35; display: block; padding-right: 100px; margin-bottom: 12px; }
+.result-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.meta-item { font-size: 12px; padding: 5px 12px; border-radius: 12px; background: #fffaf5; color: #8a7a65; }
+.info-grid { display: flex; gap: 10px; margin-bottom: 14px; }
+.info-item { flex: 1; background: #fdf8fa; border-radius: 12px; padding: 14px; }
+.info-label { font-size: 12px; color: #d4a853; font-weight: 600; display: block; margin-bottom: 4px; }
+.info-text { font-size: 13px; color: #4a2a35; line-height: 1.5; }
+.segments { margin-bottom: 16px; }
+.segment { background: #fdfaf8; border-left: 4px solid #d4a853; border-radius: 4px 10px 10px 4px; padding: 14px 16px; margin-bottom: 10px; animation: segIn 0.4s ease-out both; }
+@keyframes segIn { 0% { opacity: 0; transform: translateX(-8px); } 100% { opacity: 1; transform: translateX(0); } }
+.seg-time { font-size: 16px; font-weight: 700; color: #d4a853; display: block; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #f0e8d0; }
+.seg-line { font-size: 13px; color: #8a6a75; line-height: 1.8; }
+.seg-key { color: #4a2a35; font-weight: 600; }
+.seg-extra { margin-top: 6px; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.seg-twist { color: #e87070; }
+.seg-highlight { color: #d4a853; }
+.seg-hook { color: #b060c0; }
+.prompt-box { background: #fdf8f5; border: 1px solid #f0e0d0; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.prompt-label { font-size: 13px; color: #d4a853; font-weight: 700; display: block; margin-bottom: 8px; }
+.prompt-text { font-size: 13px; color: #4a2a35; line-height: 1.8; word-break: break-all; user-select: text; }
+.action-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn-action { padding: 12px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; border: 2px solid #f0dce3; background: #fff; color: #4a2a35; text-align: center; transition: all 0.15s; }
+.btn-action:hover { opacity: 0.8; }
+.btn-copy { background: #fff5f8; }
+.btn-copy-prompt { background: #fffaf0; color: #d4a853; border-color: #f0e0c0; }
+.btn-fav { background: #fffaf5; color: #d4a853; border-color: #f0e0c0; }
+.btn-fav.favorited { background: #fffaf5; }
+.btn-roll-again { background: linear-gradient(135deg, #c4903a, #d4a853); color: #fff; border: none; }
+.fav-section { margin-top: 28px; display: none; }
+.fav-section.show { display: block; }
+.fav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.fav-title { font-size: 18px; font-weight: 700; color: #4a2a35; }
+.btn-fav-clear { font-size: 13px; color: #c0a0a8; padding: 6px 14px; border: 1px solid #e0d0d8; border-radius: 12px; cursor: pointer; background: #fff; }
+.fav-item { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 10px; border: 1px solid #f0dce3; cursor: pointer; }
+.fav-item:hover { border-color: #e0c070; }
+.fav-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.fav-item-title { font-size: 15px; font-weight: 600; color: #4a2a35; flex: 1; }
+.fav-item-badge { font-size: 11px; padding: 3px 10px; border-radius: 10px; }
+.fav-item-meta { font-size: 12px; color: #8a6a75; display: block; margin-bottom: 2px; }
+.fav-item-time { font-size: 11px; color: #c0b0b8; }
+.footer { text-align: center; padding: 30px 0 10px; }
+.footer-text { font-size: 13px; color: #b8a0a8; display: block; margin-bottom: 10px; }
+.contact-mini { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #b8a0a8; }
+.contact-mini span { display: flex; align-items: center; gap: 4px; }
+.btn-copy-mini { padding: 3px 10px; border-radius: 10px; border: 1px solid #f0dce3; background: #fff; color: #d4a853; font-size: 11px; cursor: pointer; }
+.toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(74,42,53,0.9); color: #fff; padding: 12px 28px; border-radius: 24px; font-size: 14px; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="back-row"><a href="index.html" class="btn-back">← 返回首页</a></div>
+  <div class="header"><span class="page-title">🎬 10秒分镜抽卡器</span><span class="page-subtitle">抽一条镜头灵感，生成一段可拍的短视频分镜</span></div>
+  <div class="option-section"><span class="option-label">🎬 题材类型</span><div class="tag-row" id="genreTags"></div></div>
+  <div class="option-section"><span class="option-label">🎭 情绪氛围</span><div class="tag-row" id="moodTags"></div></div>
+  <div class="option-section"><span class="option-label">🎥 镜头风格</span><div class="tag-row" id="styleTags"></div></div>
+  <div class="draw-area"><button class="btn-draw" id="btnDraw" onclick="drawCard()">🎴 抽一条10秒分镜</button></div>
+  <div class="result-area" id="resultArea">
+    <div class="result-card" id="resultCard">
+      <div class="rarity-badge" id="rarityBadge"></div>
+      <span class="result-title" id="resultTitle"></span>
+      <div class="result-meta" id="resultMeta"></div>
+      <div class="info-grid"><div class="info-item"><span class="info-label">角色设定</span><span class="info-text" id="infoChar"></span></div><div class="info-item"><span class="info-label">场景设定</span><span class="info-text" id="infoSetting"></span></div></div>
+      <div class="segments" id="segmentsArea"></div>
+      <div class="prompt-box"><span class="prompt-label">📋 可复制视频提示词</span><span class="prompt-text" id="promptText"></span></div>
+      <div class="action-btns">
+        <button class="btn-action btn-copy" onclick="copyFullCard()">📝 复制分镜</button>
+        <button class="btn-action btn-copy-prompt" onclick="copyPrompt()">📋 复制提示词</button>
+        <button class="btn-action btn-fav" id="btnFav" onclick="toggleFavorite()">🤍 收藏</button>
+        <button class="btn-action btn-roll-again" onclick="drawCard()">🔄 再抽一次</button>
+      </div>
+    </div>
+  </div>
+  <div class="fav-section" id="favSection">
+    <div class="fav-header"><span class="fav-title" id="favTitle">💾 我的分镜收藏</span><button class="btn-fav-clear" onclick="clearFavorites()">清空</button></div>
+    <div id="favList"></div>
+  </div>
+  <div class="footer">
+    <span class="footer-text">更多好玩的小工具持续更新中 ✨</span>
+    <div class="contact-mini">
+      <span>微信 zoo2025zoo <button class="btn-copy-mini" onclick="copyText('zoo2025zoo','微信号已复制')">复制</button></span>
+      <span>QQ 3639588740 <button class="btn-copy-mini" onclick="copyText('3639588740','QQ号已复制')">复制</button></span>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Config ====================
+var GENRES = ['乙游暧昧','豪门反转','古风玄幻','校园心动','悬疑惊悚','AI舞蹈','情绪独白','产品展示','角色登场','打斗动作'];
+var MOODS = ['心动','压迫','反转','神秘','甜虐','高燃','孤独','搞笑','危险','宿命感'];
+var STYLES = ['电影感','竖屏短剧','乙游CG','韩剧感','国风大片','赛博霓虹','暗黑哥特','清新日常'];
+var PLATFORMS = ['抖音','快手','小红书','B站','TikTok','微信视频号'];
+var ASPECT_RATIOS = ['9:16 竖屏','16:9 横屏','4:3 电影画幅'];
+var RARITIES = [{name:'普通镜头',cls:'common',weight:60},{name:'高光镜头',cls:'highlight',weight:25},{name:'爆款镜头',cls:'hot',weight:10},{name:'神级镜头',cls:'legendary',weight:5}];
+
+var SHOT_SIZES = ['特写','近景','中景','中近景','全景','远景','大特写','中全景'];
+var TWISTS = ['最后一秒露出真面目','画面突然倒放','从梦境切回现实','旁观者才是真正的主角','地上躺着的人突然睁开眼','手中的信原来是一张白纸','转身之后对方已经消失','身后出现了不该出现的人','拉近后发现是一滴眼泪','镜子里的自己做了不同的表情'];
+var ACTION_HIGHLIGHTS = ['镜头推近的瞬间，一只蝴蝶恰好落在主角肩上','手指松开，打火机从掌心坠落，慢镜头','发丝飘起的瞬间，被风定格的画面','瞳孔反射出对面的场景','水滴落下时正好遮住了关键画面','翻页时纸页割破手指，一滴血落下'];
+var EXPRESSION_HIGHLIGHTS = ['抬眼的那一瞬间','倔强把所有委屈忍回去的表情','欲言又止的嘴唇微动','微笑之后迅速恢复平静','眼眶红了但嘴角在笑','瞳孔微微颤抖','从愤怒到释然的0.5秒转变','那一秒忘记了呼吸'];
+var CAMERA_HIGHLIGHTS = ['180度快速摇镜制造眩晕感','突然从彩色转为黑白','画面倒置两秒后回正','穿过玻璃/水面/火焰的穿越镜头','极速拉远展示空间关系','从微距到广角的跳跃','摇晃手持模拟角色主观视角','镜头的呼吸感——起伏节奏配合音乐'];
+var ENDING_HOOKS = ['画面静止，定格在主角的侧脸','缓缓推向一扇即将打开的门','角色对着镜头轻声说了一句话','黑屏，只留下呼吸声','字幕浮现：但是……','手指按下最后一个琴键','风吹散了地上的信','远处传来一声呼唤名字的声音'];
+
+// ==================== Genre Data (abbreviated - full 10 genres) ====================
+var GENRE_DATA = {};
+GENRE_DATA['乙游暧昧'] = {characters:['黑发西装男主，身高185cm，冷峻脸但眼神温柔','银发少年，拥有精灵耳，穿白色衬衫','现代都市男性，戴金丝眼镜，禁欲系','古风男子，长发束冠，玄衣金纹','校园学长，运动服，笑起来有酒窝','吸血鬼伯爵，苍白肤色，深红色瞳孔','医生白大褂，清冷专业，手指修长','兽耳少年，毛茸茸的尾巴，傲娇表情'],settings:['夜晚的图书馆，昏黄台灯照亮两人侧脸','雨天的咖啡店，窗外水珠模糊了街景','樱花飘落的校园天台，夕阳余晖','电梯间，门即将关闭的瞬间','深夜的地铁车厢，只有两人','古老图书馆的秘密隔间','星空下的屋顶，城市灯火在远处','花房中，蝴蝶停在指尖'],actions:['男主伸手帮她整理被风吹乱的发丝','两人同时伸手拿同一本书，指尖触碰','男主从背后轻轻拉住她的手腕','电梯里空间狭小，他靠近想说话又克制','她转身不小心撞进他怀里','男主接过她手中的伞，伞面倾向她','他坐在她对面，低头笑了一下又收回','两人在走廊擦肩而过，同时回头'],expressions:['耳尖泛红','欲言又止','低头抿嘴轻笑','眼神闪烁躲开','呼吸微乱','嘴角微微上扬','瞳孔微微放大','假装镇定但手指攥紧衣角'],cameraMoves:['缓慢推进特写','轻微晃动模拟心跳','旋转环绕特写','从背后缓缓拉远','顶部俯拍两人距离','侧拍剪影','手持微晃增加真实感','柔焦慢推'],sounds:['轻柔钢琴','心跳声渐强','雨声环境','风声掠过','书页翻动声','衣服摩擦声','脚步声由远及近','安静到能听到呼吸']};
+GENRE_DATA['豪门反转'] = {characters:['霸道总裁，黑色西装，戴着家族徽章戒指','假千金/替身新娘，穿白色礼服，眼神坚定','真正的继承人，穿简约风衣，气场强大','腹黑二叔，金丝眼镜，永远在微笑','冷面律师，提着公文包走进宴会厅','管家老陈，花白头发，掌握关键证据','失踪多年的前妻，突然出现在发布会','集团新董事，年轻有为，手拿机密文件'],settings:['豪华宴会厅，水晶灯璀璨，众人瞩目','总裁办公室，落地窗外城市夜景','家族老宅书房，壁炉火光跳动','新闻发布会现场，闪光灯此起彼伏','私人游艇甲板，海风吹动裙摆','法院门口，台阶高耸','酒店顶层套房，门被猛然推开','拍卖会现场，举牌叫价'],actions:['她把婚约文件撕碎，碎片在空中飘散','他从西装内袋掏出DNA鉴定报告','真假千金同时摘下面纱，众人惊呼','她举起酒杯冷笑，将红酒缓缓倒在地上','管家推开宴会厅大门，宣布真正的继承人','她把钻戒摘下，放在桌上，转身离开','他翻出手机里的录音公开放给所有人听','她接过话筒，声音平静地说出真相'],expressions:['嘴角冷笑','眼神从温柔变为凌厉','震惊后退一步','镇定自若地微笑','眼泪中带笑','居高临下的俯视','从错愕到恍然大悟','一字一顿地开口'],cameraMoves:['快速拉近面部特写','慢速环绕人物','从高角度俯瞰全场','从背后拍摄转身瞬间','手持跟随主角走入宴会厅','急剧变焦突出眼神变化','平行跟拍对峙的两人','低角度仰拍强调气场'],sounds:['玻璃碎裂声','高跟鞋脚步声','文件翻动声','人群哗然声','心跳如鼓','钟声敲响','门被推开的声音','压抑后的音乐爆发']};
+GENRE_DATA['古风玄幻'] = {characters:['白衣剑仙，长发如墨，手持长剑','九尾妖狐化形，红衣妖娆，眼尾上挑','神女祭祀，金色法袍，眉心有神印','少年修士，背负古琴，踏云而来','魔尊转世，紫眸银发，周身萦绕黑雾','灵兽化形的小女孩，头上长着鹿角','刀客浪人，衣襟半敞，腰间一壶烈酒','月下仙人，白须白发，摇着拂尘微笑'],settings:['悬浮仙山，云海翻涌，日出光芒万丈','古老祭坛，符文漂浮在空气中发光','破碎的虚空裂隙，碎片如镜面悬浮','千年古树顶端，树冠如盖遮天','湖面如镜，月华洒落，倒影清晰','燃烧的战场废墟，残剑插满地面','星辰大阵中，光芒如丝线交织','雪峰之巅，暴风雪中一点灯光'],actions:['双手结印，金色法阵在脚下展开','剑气横扫，划过水面激起千层浪','从虚空中抽出一道符文，用力捏碎','转身挥袖，漫天桃花化作利刃飞出','缓缓升空，身后展开六道光翼','单手画圆，时空静止又恢复','剑指苍穹，一道天雷劈落','祭坛中央刺破指尖，血液点亮符文'],expressions:['闭目凝神','眼中闪过一丝金色光芒','嘴角溢血却依然在笑','从平静到决然','抬眸时瞳孔变为竖瞳','含泪微笑后闭眼','眉心皱起又舒展','凝视远方目光空灵'],cameraMoves:['从远处急速推向人物','环绕360度展现场景','从地面仰拍到云端','穿越法阵中心的裂缝','跟随剑气轨迹移动','慢动作展现衣袂飘动','航拍视角俯瞰大地','穿梭于悬浮碎石之间'],sounds:['剑鸣如龙吟','法阵启动的嗡鸣','风声呼啸','玉石碎裂','雷声滚滚','钟鸣悠远','衣袂破风声','花瓣飘落的细碎声']};
+GENRE_DATA['校园心动'] = {characters:['班长学霸，戴黑框眼镜，成绩第一但社恐','篮球队长，身高188cm，阳光开朗型','转校生少女，长发齐刘海，安静内敛','邻座男生，总是借笔借橡皮，其实早有计划','文艺社学姐，在图书馆弹吉他','田径队女生，短发干练，笑起来有虎牙','调皮后排男生，被老师点名后对着你做鬼脸','同桌的你，校服袖口露出的手腕上有淡淡的香味'],settings:['午后的教室，阳光透过窗帘洒在课桌上','操场边的长椅，夕阳把影子拉得很长','学校天台，晾晒的白色床单随风飘动','下雨天走廊，两人共用一把伞','公告栏前，她在看榜单，他从后面路过','放学后的空荡教室，只有值日的两个人','运动会操场，人声鼎沸中的对视','图书馆书架间，透过书缝看到对方'],actions:['她踮脚贴公告栏，他从后面帮她按住纸张','雨天他把伞塞给她，自己冲进雨里','晚自习他偷偷把纸条推到她桌上','她在操场跑步，他在看台假装看书','两人同时去拿图书馆同一层的书','考试前她紧张，他默默把橡皮放在她桌上','她从背后拍他肩膀，他转身时耳尖红了','他蹲下帮她系松开的鞋带'],expressions:['努力忍住笑意','慌乱移开视线','低头脸红的偷笑','装作若无其事但手指在抖','被发现的尴尬笑容','远远看着她不自知的微笑','惊喜地睁大眼睛','气鼓鼓地转头但耳朵红了'],cameraMoves:['透过窗户慢慢推进','跟随主角缓慢行走','从远处用长焦偷窥视角','柔光和慢动作','从地面落叶向上摇到人物','手持轻微晃动模拟校园感','快速切换两人对视画面','侧逆光剪影'],sounds:['下课铃声','风吹树叶声','球场的哨声和欢呼','粉笔在黑板上写字','雨滴打在伞面','心跳声越来越重','她同桌的呼吸声','远处有人喊她的名字']};
+GENRE_DATA['悬疑惊悚'] = {characters:['独居女性，30岁，最近总觉得有人跟踪','私家侦探，风衣礼帽，抽着烟','失踪案的最后一个目击者，眼神闪躲','心理医生，专业微笑下藏着秘密','被追杀的少年，手臂有奇怪的纹身','法医，手稳得可怕，从不做噩梦','声称能看到亡者的少女','老警察，还有三天退休，接到了最诡异的案件'],settings:['深夜走廊，尽头的灯管忽明忽暗','废弃医院病房，推车上的剪刀还带血','老式公寓的楼梯间，墙壁上的人影','雾气弥漫的湖边，只能看到模糊的轮廓','监控室，屏幕上一个黑影一闪而过','地下停车场，车的后备箱在滴答渗水','镜子迷宫，无数个自己的倒影','老旧学校的女厕所，水龙头自己打开'],actions:['她慢慢推开半掩的门，门后传来呼吸声','监控录像倒放，画面里多了一个不存在的影子','他拨开窗帘一角，外面站着一个和他一模一样的人','电话铃声响起，来电显示是死者','他对着镜子洗脸，抬头时镜中的自己保持着低头的姿势','她从锁孔向房间里看，看到一只眼睛正从里面看她','追赶时跑进死胡同，墙上写着自己的名字','翻照片时发现每一张背景里都有同一个人'],expressions:['瞳孔剧烈收缩','呼吸停止屏住','嘴巴微张发不出声音','手指不受控制地颤抖','拼命保持镇定但额头出汗','慢慢浮现的恐惧','想尖叫却只发出气声','僵硬地转头看向身后'],cameraMoves:['缓慢推近黑暗的走廊尽头','从门缝中窥视的视角','突然快速变焦','倒置画面','跟随脚步声但看不到人','镜中反射的另一个角度','360度环绕逐渐加速','低角度仰拍天花板阴影'],sounds:['滴水声越来越近','脚步声回荡','突然响起的电话铃声','刮擦墙壁的尖利声','低沉的呢喃','心跳声逐渐被低音淹没','通风管道的撞击声','婴儿的哭声从远处传来']};
+GENRE_DATA['AI舞蹈'] = {characters:['机械姬，全身赛博朋克风格的发光纹路','未来舞者，穿LED光纤服装，动作精准','古风少女在现代，汉服飘飘但跳着机械舞','双生AI姐妹，动作完全同步','街头舞者，全息投影在身后制造特效','水袖舞者，袖中藏有发光纳米粒子','黑客舞者，每次动作引发屏幕视觉故障','虚拟偶像，皮肤可切换材质质感'],settings:['赛博朋克风格的地下舞池，霓虹光线交错','全息投影舞台，地面随舞步泛起涟漪','废弃工厂改造的舞蹈空间，钢管和齿轮','镜面练习室，无数个自己的倒影','城市天台，身后的LED大楼随舞步变换','数据空间，代码流在周身环绕','水面舞台，每一步踏出都会泛起光影','罗马柱环绕的古典与未来混合空间'],actions:['机械关节精准卡点，每个停顿像被定格','身体wave从指尖传递到脚尖','转身停顿，头发甩出一个完美弧度','单手撑地旋转起身，动作干净利落','后仰到不可思议的角度又弹回','双手画圆，随手臂轨迹出现光效拖尾','双脚交替踢踏，速度越来越快','定格的瞬间，周围全息花瓣炸开'],expressions:['面无表情的机械凝视','嘴角微扬的魅惑','从冷到热的渐变','闭目沉醉','突然睁眼的锐利','似笑非笑的挑衅','完全沉浸在节奏中','与镜头的对视'],cameraMoves:['精准跟拍每个卡点','快速切换镜头角度','从脚底向上摇镜','环绕360度','慢动作捕捉身体wave','Push in 到面部特写','跟随手部轨迹','快速变焦强调节奏'],sounds:['重低音电子节拍','机械关节音效','衣服摩擦声','呼吸和节拍同步','全息投影的嗡嗡声','脚步声与地板共振','音效突然静音又炸开','未来感的合成器旋律']};
+GENRE_DATA['情绪独白'] = {characters:['都市白领女性，28岁，刚经历分手','作家，在深夜的书桌前面对空白文档','离家出走的少年，在火车站候车','失忆的患者，看着自己的照片却感到陌生','刚接到电话的母亲，得知儿子考上了','老兵，独坐在空荡荡的礼堂','刚毕业的大学生，收拾宿舍最后一眼','收到一封来自十年前的自己的信'],settings:['深夜的窗前，城市灯火在远处闪烁','空旷的候车室，只有一个人和行李箱','雨天的咖啡馆，玻璃上水雾模糊了世界','关掉最后一盏灯的办公室','医院走廊尽头，等待一个消息','搬家后的空房间，回音很重','天台上，风很大，头发凌乱','浴室的镜子前，刚洗完澡的雾气模糊了面容'],actions:['她站在窗前，手贴在玻璃上，看着外面','缓慢翻阅旧相册，停在某一页','打开信封，手微微颤抖','对着镜子练习了很久，终于开口说了一句话','他蹲下来，从床底拉出一个尘封的箱子','按下手机上的播放键，一段旧录音响起','她点燃火柴，看着它烧尽','收拾桌上最后一件东西，环顾空房间'],expressions:['眼睛湿润但眼泪不掉','嘴角微动像是想说什么又咽回去','长时间凝视一个方向的眼神','笑了一下发现没人看又收回','想哭但终于笑了出来','面无表情地盯着手机屏幕','深吸一口气缓缓吐出','突然的平静，像一切都释然了'],cameraMoves:['缓慢推近人物侧脸','从窗外向内拍摄的旁观视角','固定机位长镜头','手持轻微呼吸感','从人物背后拍摄的主观镜头','从远景缓慢推向近景','升格慢动作','从镜子中拍摄的倒影'],sounds:['城市背景白噪音','钟表滴答声','远处火车的汽笛声','空调的嗡鸣','信纸折叠声','旧录音的沙沙声','火柴划燃的声音','心跳声由快变慢']};
+GENRE_DATA['产品展示'] = {characters:['手模，手指修长，指甲干净','产品设计师本人，穿着简约风格','精致妆容的模特，配合展示首饰','空气中透明的手，只展示产品与空间的关系'],settings:['纯白极简空间，只有产品和光影','暗色背景中一束追光打在旋转台上','水面之上，产品从水中升起','丝绸和烟雾环绕的展示台'],actions:['产品在转台上缓慢旋转，光影在表面流动','手指轻触产品表面，展示触感和材质','产品从水中升起，水珠从表面滑落','镜头贴近产品表面，展示纹理细节'],expressions:['专注地观察产品','欣赏的满意微笑','惊喜的发现细节','平静的专业表情'],cameraMoves:['微距特写推进','环绕产品360度','从暗到亮的揭示性运镜','平滑的跟踪运动'],sounds:['细腻的ASMR音效','产品旋转的微弱机械声','水珠滴落声','背景的极简电子音']};
+GENRE_DATA['角色登场'] = {characters:['从暗处走出的骑士，铠甲反射火光','末日后幸存者，从废墟中站起来','魔法师，披风在身后被风吹开','机甲驾驶员，从驾驶舱中跃出','王者加冕，从王座上缓缓起身','从雾中走出的神秘旅人','超级英雄，在爆炸光焰中现身','从水面下浮出的精灵'],settings:['燃烧城市的天台，身后是火光和浓烟','古城门缓缓打开，一束光先照进来','暴风雨中的悬崖，闪电照亮了轮廓','浮空舰的舱门打开，强光从背后打出','废墟中唯一的站立者，周围是跪倒的人群','深夜的殿堂，烛火在两侧依次亮起','破晓时分的地平线，逆光中看不清面部','旋转楼梯顶端，一只手先出现在栏杆上'],actions:['从暗处迈出第一步，靴子踏地激起微尘','缓缓抬起低着的头，露出双眼','披风被身后的风吹开，展开如翼','伸手推开一扇门，光从背后涌出','从高处跃下，落地时单手撑地','转身面对镜头，头发被风吹散','脱下兜帽，露出真容','单手扶剑/武器，从地面站起'],expressions:['从阴影中抬眼的第一眼神','嘴角一侧微微上扬','面无表情但气场压迫','眼中坚定的光','从平静到微笑的转变','冷峻扫视全场','眼神中隐藏的故事','似笑非笑的自信'],cameraMoves:['从暗到明的缓慢揭示','仰拍强调气势','慢动作捕捉衣袂飘动','环绕拍摄建立空间感','从脚下向上摇镜','极速推近到面部','低角度广角','从背后拍摄走出阴影'],sounds:['沉重的脚步声','风声呼啸','金属碰撞声','心跳如鼓','人群的惊叹声','雷声','布料在风中猎猎作响','远处的爆炸或钟声']};
+GENRE_DATA['打斗动作'] = {characters:['武道家，赤手空拳，拳带气流','刺客，双持短刃，动作如鬼魅','剑客，单手负剑，衣袂飘然','格斗家，缠着绷带的拳头','特种兵，战术装备，动作干净利落','能力者，手中凝聚能量球','暗器高手，指尖夹着飞镖','棍术大师，一根长棍舞得密不透风'],settings:['雨中街道，积水反射路灯的光','废弃工厂二层，铁架和管道构成的战场','竹林深处，竹叶飘落','城市天台，霓虹灯广告牌在闪烁','古罗马斗兽场风格的竞技场','狭窄的走廊，两侧是镜子','夜晚的天桥上，车流在下方穿过','燃烧的建筑内，时间紧迫'],actions:['压低重心起手，第一拳带着风声','侧身闪避攻击，头发擦过对方拳头','拧腰发力近身，肩膀撞击对手胸口','暴起出招连续三拳，拳拳直逼要害','击退半步后稳住身形，呼吸锁定','身体一矮躲过横扫，同时从下方反击','收势站稳，身后的爆炸才刚响起','手臂交叉格挡，借力后退拉开距离'],expressions:['眼神锁定目标不眨眼','咬紧后槽牙','嘴角露出一丝笑意','面无表情的绝对专注','受伤后皱了一下眉又舒展','怒吼发力','从疲惫到重新燃起斗志','收势后缓缓闭上眼'],cameraMoves:['手持摇晃增加临场感','快速跟拍动作','慢动作捕捉关键击打','从对手视角拍摄','空中俯拍打斗','从地面低角度拍摄','快速切换双人镜头','环绕两人拍摄对峙'],sounds:['拳拳到肉的闷响','衣袂破风声','地面碎裂声','金属碰撞','骨头咯吱声','雨水飞溅声','呼吸加重','最后一声沉重的落地']};
+
+// ==================== State ====================
+var state = { selectedGenre: '乙游暧昧', selectedMood: '心动', selectedStyle: '电影感', currentResult: null, isFavorited: false, isRolling: false };
+
+// ==================== Helpers ====================
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function sample(arr, n) { var shuf = arr.slice().sort(function(){ return Math.random() - 0.5; }); return shuf.slice(0, Math.min(n, shuf.length)); }
+function weightedPick(items) { var total = 0; for (var i = 0; i < items.length; i++) total += items[i].weight; var r = Math.random() * total; for (var j = 0; j < items.length; j++) { r -= items[j].weight; if (r <= 0) return items[j]; } return items[items.length - 1]; }
+function getGenreData(genre, key) { var data = GENRE_DATA[genre]; if (!data || !data[key]) { var defaults = {characters:['主角'],settings:['场景中'],actions:['站在原地'],expressions:['平静'],cameraMoves:['固定机位'],sounds:['环境音']}; return defaults[key] || []; } return data[key]; }
+
+// ==================== Init ====================
+function initTags(id, items, selected, key) {
+  var html = '';
+  items.forEach(function(item) { html += '<span class="tag' + (item === selected ? ' active' : '') + '" onclick="selectTag(this,\'' + key + '\',\'' + item.replace(/'/g,"\\'") + '\')">' + item + '</span>'; });
+  document.getElementById(id).innerHTML = html;
+}
+initTags('genreTags', GENRES, state.selectedGenre, 'selectedGenre');
+initTags('moodTags', MOODS, state.selectedMood, 'selectedMood');
+initTags('styleTags', STYLES, state.selectedStyle, 'selectedStyle');
+loadFavorites();
+
+function selectTag(el, key, val) { state[key] = val; var tags = el.parentElement.querySelectorAll('.tag'); tags.forEach(function(t){t.classList.remove('active');}); el.classList.add('active'); }
+
+// ==================== Draw ====================
+function drawCard() {
+  if (state.isRolling) return;
+  state.isRolling = true;
+  var btn = document.getElementById('btnDraw'); btn.textContent = '✨ 抽卡中…'; btn.classList.add('rolling');
+  document.getElementById('resultArea').classList.remove('show');
+  setTimeout(function() {
+    var result = buildStoryboard(); state.currentResult = result; state.isFavorited = false;
+    document.getElementById('rarityBadge').textContent = result.rarity.name;
+    document.getElementById('rarityBadge').className = 'rarity-badge badge-' + result.rarity.cls;
+    document.getElementById('resultCard').className = 'result-card card-' + result.rarity.cls;
+    document.getElementById('resultTitle').textContent = result.title;
+    document.getElementById('btnFav').textContent = '🤍 收藏'; document.getElementById('btnFav').classList.remove('favorited');
+    document.getElementById('resultMeta').innerHTML = '<span class="meta-item">🎬 ' + state.selectedGenre + '</span><span class="meta-item">🎭 ' + state.selectedMood + '</span><span class="meta-item">🎥 ' + state.selectedStyle + '</span><span class="meta-item">📱 ' + result.platform + '</span><span class="meta-item">📐 ' + result.aspectRatio + '</span>';
+    document.getElementById('infoChar').textContent = result.character;
+    document.getElementById('infoSetting').textContent = result.setting;
+    var segHtml = '';
+    result.segments.forEach(function(seg, i) {
+      segHtml += '<div class="segment" style="animation-delay:' + (i*0.1) + 's"><span class="seg-time">' + seg.time + '</span><div class="seg-line"><span class="seg-key">景别：</span>' + seg.shotSize + '</div><div class="seg-line"><span class="seg-key">画面：</span>' + seg.scene + '</div><div class="seg-line"><span class="seg-key">动作：</span>' + seg.action + '</div><div class="seg-line"><span class="seg-key">表情：</span>' + seg.expression + '</div><div class="seg-line"><span class="seg-key">运镜：</span>' + seg.camera + '</div><div class="seg-line"><span class="seg-key">音效/台词：</span>' + seg.sound + '</div>' + (seg.twist ? '<div class="seg-extra seg-twist">' + seg.twist + '</div>' : '') + (seg.highlight ? '<div class="seg-extra seg-highlight">' + seg.highlight + '</div>' : '') + (seg.hook ? '<div class="seg-extra seg-hook">' + seg.hook + '</div>' : '') + '</div>';
+    });
+    document.getElementById('segmentsArea').innerHTML = segHtml;
+    document.getElementById('promptText').textContent = result.promptText;
+    document.getElementById('resultArea').classList.add('show');
+    document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    state.isRolling = false; btn.textContent = '🎴 抽一条10秒分镜'; btn.classList.remove('rolling');
+  }, 800 + Math.random() * 600);
+}
+
+function buildStoryboard() {
+  var genre = state.selectedGenre, mood = state.selectedMood, style = state.selectedStyle;
+  var characters = getGenreData(genre, 'characters'), settings = getGenreData(genre, 'settings');
+  var rarity = weightedPick(RARITIES), isLegendary = rarity.cls === 'legendary', isHot = rarity.cls === 'hot' || isLegendary;
+  var character = pick(characters), setting = pick(settings);
+  var platform = isHot ? pick(['抖音','小红书','TikTok']) : pick(PLATFORMS);
+  var aspectRatio = isLegendary ? '9:16 竖屏（适合AI视频工具）' : pick(ASPECT_RATIOS);
+  var titlePrefix = isLegendary ? '✨ ' : isHot ? '🔥 ' : '🎬 ';
+  var titles = [character + '的' + mood + '时刻', setting.split('，')[0] + '的' + mood + '瞬间', mood + '·' + genre, '当' + character + '遇见' + mood];
+  var title = titlePrefix + pick(titles);
+  var shotSizes = sample(SHOT_SIZES, 5), timeLabels = ['0-2s', '2-4s', '4-6s', '6-8s', '8-10s'], segments = [];
+  for (var i = 0; i < 5; i++) {
+    var actions = getGenreData(genre, 'actions'), expressions = getGenreData(genre, 'expressions'), cameraMoves = getGenreData(genre, 'cameraMoves'), sounds = getGenreData(genre, 'sounds');
+    var idx = i % Math.max(actions.length, 1);
+    segments.push({ time: timeLabels[i], shotSize: shotSizes[i] || '中景', scene: character + '，' + setting + (expressions.length > 0 ? '，' + (expressions[idx] || '') : ''), action: character + (actions[idx] || '站在原地'), expression: expressions.length > 0 ? (expressions[idx] || '微表情自然变化') : '微表情自然变化', camera: cameraMoves[idx] || '固定机位', sound: sounds[idx] || '环境音', twist: '', highlight: '', hook: '' });
+  }
+  var twistIdx = Math.floor(Math.random() * 3) + 2; segments[twistIdx].twist = '【反转点】' + pick(TWISTS);
+  if (isLegendary) { segments[0].highlight = '【镜头亮点】' + pick(CAMERA_HIGHLIGHTS); segments[2].highlight = '【表情重点】' + pick(EXPRESSION_HIGHLIGHTS); segments[3].highlight = '【动作亮点】' + pick(ACTION_HIGHLIGHTS); segments[4].hook = '【结尾钩子】' + pick(ENDING_HOOKS); }
+  else if (isHot) { segments[2].highlight = '【表情重点】' + pick(EXPRESSION_HIGHLIGHTS); segments[4].hook = '【结尾钩子】' + pick(ENDING_HOOKS); }
+  else if (rarity.cls === 'highlight') { segments[3].highlight = '【动作亮点】' + pick(ACTION_HIGHLIGHTS); }
+  var promptParts = ['生成一个10秒' + style + '短视频，题材为' + genre + '，整体氛围为' + mood + '。', '角色为' + character + '，场景为' + setting + '。'];
+  for (var k = 0; k < segments.length; k++) {
+    var seg = segments[k], segText = seg.time + '：画面为' + seg.scene + '，动作为' + seg.action + '，表情为' + seg.expression + '，运镜为' + seg.camera;
+    if (seg.twist) segText += '，' + seg.twist; promptParts.push(segText + '。');
+  }
+  if (isLegendary) promptParts.push('要求画面有电影级光影和构图，人物的微表情要细致，动作要有节奏感和爆发力，整体观感要有冲击力，适合做爆款短视频。');
+  else promptParts.push('要求人物表情自然，动作连贯，镜头流畅，画面精致。');
+  promptParts.push('无字幕，无水印。');
+  return { title: title, platform: platform, aspectRatio: aspectRatio, character: character, setting: setting, segments: segments, promptText: promptParts.join(''), rarity: rarity };
+}
+
+// ==================== Copy ====================
+function copyFullCard() {
+  if (!state.currentResult) return;
+  var card = state.currentResult, text = '【' + card.title + '】\n题材：' + state.selectedGenre + ' | 情绪：' + state.selectedMood + ' | 风格：' + state.selectedStyle + '\n平台：' + card.platform + ' | 画幅：' + card.aspectRatio + '\n角色：' + card.character + '\n场景：' + card.setting + '\n稀有度：' + state.currentResult.rarity.name + '\n\n=== 10秒分镜 ===\n\n';
+  card.segments.forEach(function(seg) {
+    text += seg.time + '：\n  景别：' + seg.shotSize + '\n  画面：' + seg.scene + '\n  动作：' + seg.action + '\n  表情：' + seg.expression + '\n  运镜：' + seg.camera + '\n  音效/台词：' + seg.sound + '\n';
+    if (seg.twist) text += '  ' + seg.twist + '\n'; if (seg.highlight) text += '  ' + seg.highlight + '\n'; if (seg.hook) text += '  ' + seg.hook + '\n'; text += '\n';
+  });
+  text += '=== 视频提示词 ===\n' + card.promptText;
+  copyText(text, '已复制 ✅');
+}
+function copyPrompt() { if (!state.currentResult) return; copyText(state.currentResult.promptText, '已复制 ✅'); }
+function copyText(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function(){showToast(msg);}).catch(function(){fallbackCopy(text,msg);}); }
+  else { fallbackCopy(text, msg); }
+}
+function fallbackCopy(text, msg) { var ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='-9999px'; document.body.appendChild(ta); ta.focus(); ta.select(); try{document.execCommand('copy');showToast(msg);}catch(e){showToast('复制失败，请手动复制');} document.body.removeChild(ta); }
+
+// ==================== Favorites ====================
+function loadFavorites() { try{var favs=JSON.parse(localStorage.getItem('storyboard_favorites')||'[]');renderFavorites(favs);}catch(e){renderFavorites([]);} }
+function saveFavorites(favs) { localStorage.setItem('storyboard_favorites', JSON.stringify(favs)); }
+function toggleFavorite() {
+  if (!state.currentResult) return;
+  var favs = JSON.parse(localStorage.getItem('storyboard_favorites') || '[]');
+  if (state.isFavorited) { favs = favs.filter(function(f){return f.resultTitle !== state.currentResult.title;}); saveFavorites(favs); state.isFavorited = false; document.getElementById('btnFav').textContent = '🤍 收藏'; showToast('已取消收藏'); }
+  else { favs.unshift({resultTitle:state.currentResult.title,genre:state.selectedGenre,mood:state.selectedMood,style:state.selectedStyle,character:state.currentResult.character,setting:state.currentResult.setting,segments:state.currentResult.segments,promptText:state.currentResult.promptText,rarityName:state.currentResult.rarity.name,rarityClass:state.currentResult.rarity.cls,timestamp:new Date().toLocaleString('zh-CN')}); saveFavorites(favs); state.isFavorited = true; document.getElementById('btnFav').textContent = '💾 已收藏'; showToast('已收藏 💾'); }
+  renderFavorites(favs);
+}
+function deleteFavorite(index) { var favs = JSON.parse(localStorage.getItem('storyboard_favorites')||'[]'); favs.splice(index,1); saveFavorites(favs); renderFavorites(favs); showToast('已删除'); }
+function clearFavorites() { if(!confirm('确定要清空所有收藏的分镜吗？'))return; saveFavorites([]); renderFavorites([]); showToast('已清空'); }
+function renderFavorites(favs) {
+  var section = document.getElementById('favSection'), list = document.getElementById('favList'), title = document.getElementById('favTitle');
+  if (favs.length === 0) { section.classList.remove('show'); return; }
+  section.classList.add('show'); title.textContent = '💾 我的分镜收藏（' + favs.length + '）';
+  var html = '';
+  favs.forEach(function(item,i) { html += '<div class="fav-item" onclick="copyText(\'' + (item.resultTitle + '\\n' + item.genre + ' · ' + item.mood + ' · ' + item.style + '\\n\\n' + item.promptText).replace(/'/g,"\\'").replace(/\n/g,'\\n') + '\',\'已复制收藏的分镜\')"><div class="fav-item-header"><span class="fav-item-title">' + item.resultTitle + '</span><span class="fav-item-badge badge-' + item.rarityClass + '">' + item.rarityName + '</span></div><span class="fav-item-meta">' + item.genre + ' · ' + item.mood + ' · ' + item.style + '</span><span class="fav-item-time">' + item.timestamp + '</span></div>'; });
+  list.innerHTML = html;
+}
+
+// ==================== Toast ====================
+var toastTimer;
+function showToast(msg) { var toast = document.getElementById('toast'); toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function(){toast.classList.remove('show');}, 1800); }
+</script>
+</body>
+</html>

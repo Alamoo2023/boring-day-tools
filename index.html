@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>今天也是无聊的一天</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(180deg, #fff5f8 0%, #ffe8ee 40%, #fff5f8 100%);
+  color: #4a2a35;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+.container {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+/* Header */
+.header { text-align: center; padding: 20px 0 32px; }
+.logo-emoji { font-size: 48px; display: block; margin-bottom: 8px; }
+.site-title {
+  font-size: 32px; font-weight: 800;
+  background: linear-gradient(135deg, #ff7b9c, #d4a853, #ff5a7a);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  letter-spacing: 2px; margin-bottom: 8px;
+}
+.site-subtitle { font-size: 14px; color: #8a6a75; }
+
+/* Search */
+.search-area { margin-bottom: 16px; }
+.search-input {
+  width: 100%; padding: 14px 18px; border-radius: 24px;
+  border: 2px solid #f0dce3; background: #fff; color: #4a2a35;
+  font-size: 15px; outline: none; transition: border-color 0.2s;
+}
+.search-input:focus { border-color: #ff5a7a; }
+.search-input::placeholder { color: #c0b0b8; }
+
+/* Filter */
+.filter-area { margin-bottom: 20px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-tag {
+  padding: 8px 18px; border-radius: 20px; border: 2px solid #f0dce3;
+  background: #fff; color: #8a6a75; font-size: 13px; cursor: pointer;
+  user-select: none; transition: all 0.15s;
+}
+.filter-tag:hover { border-color: #ffb0c0; }
+.filter-tag.active { background: #ff5a7a; color: #fff; border-color: #ff5a7a; }
+
+/* Tool Cards */
+.tools-grid { display: flex; flex-direction: column; gap: 16px; }
+.tool-card {
+  border-radius: 20px; overflow: hidden; cursor: pointer;
+  transition: all 0.2s ease; box-shadow: 0 4px 20px rgba(180,120,140,0.12);
+  text-decoration: none; display: block;
+}
+.tool-card:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(180,120,140,0.18); }
+.tool-card:active { transform: scale(0.97); }
+
+.card-gacha { background: linear-gradient(135deg, #fff 0%, #fff5fa 100%); border: 2px solid #f5d5e0; }
+.card-storyboard { background: linear-gradient(135deg, #fff 0%, #fff8f0 100%); border: 2px solid #f0e0d0; }
+.card-collage { background: linear-gradient(135deg, #fff 0%, #f5f0ff 100%); border: 2px solid #e0d5f0; }
+.card-color { background: linear-gradient(135deg, #fff 0%, #fff5fa 100%); border: 2px solid #f0d0e0; }
+
+.tool-card-inner { display: flex; align-items: center; padding: 24px 20px; gap: 16px; }
+.tool-icon-wrap { width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.icon-gacha { background: linear-gradient(135deg, #ffe0ec, #ffccda); }
+.icon-storyboard { background: linear-gradient(135deg, #fff0e0, #ffe8cc); }
+.icon-collage { background: linear-gradient(135deg, #f0e8ff, #e0d0f8); }
+.icon-color { background: linear-gradient(135deg, #ffe8f0, #ffd0e0); }
+.tool-icon { font-size: 32px; }
+.tool-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tool-name { font-size: 18px; font-weight: 700; color: #4a2a35; }
+.tool-desc { font-size: 13px; color: #8a6a75; line-height: 1.4; }
+.tool-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tool-tag {
+  font-size: 11px; padding: 3px 10px; border-radius: 12px;
+  background: rgba(255,90,122,0.08); color: #ff5a7a;
+}
+.card-storyboard .tool-tag { background: rgba(212,168,83,0.1); color: #b8933a; }
+.card-collage .tool-tag { background: rgba(130,90,180,0.08); color: #7a5aa0; }
+.card-color .tool-tag { background: rgba(255,90,122,0.08); color: #ff5a7a; }
+.tool-arrow { font-size: 22px; color: #c0b0b8; flex-shrink: 0; }
+
+/* No results */
+.no-results {
+  text-align: center; padding: 40px 20px; color: #b8a0a8; font-size: 14px; display: none;
+}
+
+/* Footer */
+.footer-area { text-align: center; padding: 40px 0 20px; }
+.footer-text { font-size: 14px; color: #b8a0a8; display: block; margin-bottom: 4px; }
+
+/* Contact card */
+.contact-card {
+  margin-top: 16px; padding: 16px 20px; border-radius: 16px;
+  background: rgba(255,255,255,0.7); border: 1px solid #f0dce3;
+  display: inline-flex; flex-direction: column; gap: 8px; align-items: center;
+}
+.contact-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #8a6a75; }
+.contact-label { color: #b8a0a8; font-size: 12px; }
+.contact-value { font-weight: 600; color: #4a2a35; }
+.btn-copy {
+  padding: 4px 12px; border-radius: 12px; border: 1px solid #f0dce3;
+  background: #fff; color: #ff5a7a; font-size: 12px; cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-copy:hover { background: #fff5f8; border-color: #ff5a7a; }
+.btn-copy:active { transform: scale(0.95); }
+
+/* Toast */
+.toast {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  background: rgba(74,42,53,0.9); color: #fff; padding: 12px 28px;
+  border-radius: 24px; font-size: 14px; z-index: 9999; pointer-events: none;
+  opacity: 0; transition: opacity 0.3s;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <span class="logo-emoji">🐷</span>
+    <h1 class="site-title">今天也是无聊的一天</h1>
+    <p class="site-subtitle">给 AI 创作者准备的灵感、分镜、配色和图片排版小工具</p>
+  </div>
+
+  <!-- Search -->
+  <div class="search-area">
+    <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索工具名称..." oninput="filterTools()">
+  </div>
+
+  <!-- Filter -->
+  <div class="filter-area">
+    <div class="filter-row" id="filterRow">
+      <span class="filter-tag active" data-cat="全部" onclick="selectFilter(this)">全部</span>
+      <span class="filter-tag" data-cat="绘图" onclick="selectFilter(this)">绘图</span>
+      <span class="filter-tag" data-cat="视频" onclick="selectFilter(this)">视频</span>
+      <span class="filter-tag" data-cat="文案" onclick="selectFilter(this)">文案</span>
+      <span class="filter-tag" data-cat="图片" onclick="selectFilter(this)">图片</span>
+      <span class="filter-tag" data-cat="角色" onclick="selectFilter(this)">角色</span>
+    </div>
+  </div>
+
+  <!-- Tool Cards -->
+  <div class="tools-grid" id="toolsGrid">
+    <!-- Card 1: AI提示词扭蛋机 -->
+    <a href="gacha.html" class="tool-card card-gacha" data-name="AI提示词扭蛋机" data-cats="绘图,视频">
+      <div class="tool-card-inner">
+        <div class="tool-icon-wrap icon-gacha"><span class="tool-icon">🎰</span></div>
+        <div class="tool-info">
+          <span class="tool-name">AI提示词扭蛋机</span>
+          <span class="tool-desc">随机抽取 AI 绘图、视频提示词灵感</span>
+          <div class="tool-tags">
+            <span class="tool-tag">Midjourney</span><span class="tool-tag">SD</span><span class="tool-tag">即梦</span><span class="tool-tag">可灵</span>
+          </div>
+        </div>
+        <span class="tool-arrow">→</span>
+      </div>
+    </a>
+
+    <!-- Card 2: 10秒分镜抽卡器 -->
+    <a href="storyboard.html" class="tool-card card-storyboard" data-name="10秒分镜抽卡器" data-cats="视频">
+      <div class="tool-card-inner">
+        <div class="tool-icon-wrap icon-storyboard"><span class="tool-icon">🎬</span></div>
+        <div class="tool-info">
+          <span class="tool-name">10秒分镜抽卡器</span>
+          <span class="tool-desc">一键生成 0-10 秒短视频分镜灵感</span>
+          <div class="tool-tags">
+            <span class="tool-tag">分镜</span><span class="tool-tag">短视频</span><span class="tool-tag">AI视频</span><span class="tool-tag">即梦</span>
+          </div>
+        </div>
+        <span class="tool-arrow">→</span>
+      </div>
+    </a>
+
+    <!-- Card 3: AI图片拼图排版器 -->
+    <a href="collage.html" class="tool-card card-collage" data-name="AI图片拼图排版器" data-cats="图片">
+      <div class="tool-card-inner">
+        <div class="tool-icon-wrap icon-collage"><span class="tool-icon">🧩</span></div>
+        <div class="tool-info">
+          <span class="tool-name">AI图片拼图排版器</span>
+          <span class="tool-desc">上传多张图片，一键生成作品合集图</span>
+          <div class="tool-tags">
+            <span class="tool-tag">九宫格</span><span class="tool-tag">拼图</span><span class="tool-tag">合集</span><span class="tool-tag">作品展示</span>
+          </div>
+        </div>
+        <span class="tool-arrow">→</span>
+      </div>
+    </a>
+
+    <!-- Card 4: AI配色卡 -->
+    <a href="color-card.html" class="tool-card card-color" data-name="AI配色卡" data-cats="绘图,文案">
+      <div class="tool-card-inner">
+        <div class="tool-icon-wrap icon-color"><span class="tool-icon">🎨</span></div>
+        <div class="tool-info">
+          <span class="tool-name">AI配色卡</span>
+          <span class="tool-desc">一键生成 AI 绘图、视频和封面的配色提示词</span>
+          <div class="tool-tags">
+            <span class="tool-tag">配色</span><span class="tool-tag">色卡</span><span class="tool-tag">提示词</span><span class="tool-tag">封面</span>
+          </div>
+        </div>
+        <span class="tool-arrow">→</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- No Results -->
+  <div class="no-results" id="noResults">没有找到匹配的工具 🧐<br>试试其他关键词吧~</div>
+
+  <!-- Footer -->
+  <div class="footer-area">
+    <span class="footer-text">更多好玩的小工具持续更新中 ✨</span>
+    <div class="contact-card">
+      <div class="contact-row">
+        <span class="contact-label">微信</span>
+        <span class="contact-value" id="wechatText">zoo2025zoo</span>
+        <button class="btn-copy" onclick="copyText('zoo2025zoo','微信号已复制')">复制微信</button>
+      </div>
+      <div class="contact-row">
+        <span class="contact-label">QQ</span>
+        <span class="contact-value" id="qqText">3639588740</span>
+        <button class="btn-copy" onclick="copyText('3639588740','QQ号已复制')">复制QQ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Search & Filter ====================
+var currentFilter = '全部';
+
+function selectFilter(el) {
+  document.querySelectorAll('.filter-tag').forEach(function(t) { t.classList.remove('active'); });
+  el.classList.add('active');
+  currentFilter = el.dataset.cat;
+  filterTools();
+}
+
+function filterTools() {
+  var query = document.getElementById('searchInput').value.trim().toLowerCase();
+  var cards = document.querySelectorAll('.tool-card');
+  var visibleCount = 0;
+  cards.forEach(function(card) {
+    var name = card.dataset.name.toLowerCase();
+    var cats = card.dataset.cats.split(',');
+    var matchSearch = !query || name.indexOf(query) !== -1;
+    var matchFilter = currentFilter === '全部' || cats.indexOf(currentFilter) !== -1;
+    if (matchSearch && matchFilter) {
+      card.style.display = 'block';
+      visibleCount++;
+    } else {
+      card.style.display = 'none';
+    }
+  });
+  document.getElementById('noResults').style.display = visibleCount === 0 ? 'block' : 'none';
+}
+
+// ==================== Copy ====================
+function copyText(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast(msg);
+    }).catch(function() {
+      fallbackCopy(text, msg);
+    });
+  } else {
+    fallbackCopy(text, msg);
+  }
+}
+
+function fallbackCopy(text, msg) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); showToast(msg); } catch(e) { showToast('复制失败，请手动复制'); }
+  document.body.removeChild(ta);
+}
+
+// ==================== Toast ====================
+var toastTimer;
+function showToast(msg) {
+  var toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+}
+</script>
+</body>
+</html>

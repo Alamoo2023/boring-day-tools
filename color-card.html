@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI配色卡 - 今天也是无聊的一天</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #fff5f8; color: #4a2a35; min-height: 100vh; line-height: 1.6; }
+.container { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; }
+.back-row { margin-bottom: 8px; }
+.btn-back { display: inline-flex; align-items: center; gap: 4px; padding: 8px 16px; border-radius: 18px; border: 1px solid #f0dce3; background: #fff; color: #8a6a75; font-size: 13px; cursor: pointer; text-decoration: none; }
+.btn-back:hover { border-color: #ff5a7a; color: #ff5a7a; }
+.header { text-align: center; padding: 12px 0 20px; }
+.page-title { font-size: 28px; font-weight: 800; color: #ff5a7a; display: block; letter-spacing: 1px; }
+.page-subtitle { font-size: 14px; color: #8a6a75; margin-top: 4px; display: block; }
+.header-hint { font-size: 12px; color: #b8a0a8; margin-top: 6px; display: block; }
+
+/* Section */
+.section-card { background: #fff; border-radius: 16px; box-shadow: 0 2px 14px rgba(180,120,140,0.07); margin-bottom: 14px; overflow: hidden; border: 1px solid #f0dce3; }
+.section-title { padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; color: #4a2a35; cursor: pointer; }
+.section-arrow { font-size: 12px; color: #c0b0b8; transition: transform 0.25s; }
+.section-arrow.open { transform: rotate(180deg); }
+.section-body { padding: 0 18px 16px; display: none; }
+.section-body.show { display: block; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; padding: 7px 14px; border-radius: 16px; border: 2px solid #f0dce3; background: #fff; color: #8a6a75; font-size: 12px; cursor: pointer; user-select: none; transition: all 0.15s; }
+.tag:hover { border-color: #ffb0c0; }
+.tag.active { background: #ff5a7a; color: #fff; border-color: #ff5a7a; }
+
+/* Generate btn */
+.gen-area { padding: 10px 0 16px; }
+.btn-gen { width: 100%; padding: 18px; border-radius: 20px; background: linear-gradient(135deg, #ff7b9c, #ff5a7a); color: #fff; font-size: 19px; font-weight: 700; border: none; cursor: pointer; letter-spacing: 2px; box-shadow: 0 6px 22px rgba(255,90,122,0.28); transition: all 0.2s; }
+.btn-gen:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-gen:active { transform: scale(0.97); }
+.btn-gen.rolling { opacity: 0.7; pointer-events: none; }
+
+/* Empty hint */
+.empty-hint { text-align: center; padding: 40px 20px; font-size: 14px; color: #b8a0a8; line-height: 1.6; }
+
+/* Result */
+.result-area { margin-top: 4px; display: none; }
+.result-area.show { display: block; }
+.result-card { position: relative; background: #fff; border-radius: 20px; padding: 28px 18px 20px; border: 2px solid #f0dce3; box-shadow: 0 4px 22px rgba(180,120,140,0.1); animation: cardIn 0.45s ease-out; }
+@keyframes cardIn { 0% { opacity: 0; transform: translateY(16px) scale(0.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+.result-card.card-common { border-color: #e8dce8; }
+.result-card.card-inspire { border-color: #c8d4f0; }
+.result-card.card-highlight { border-color: #f0d090; }
+.result-card.card-legendary { border-color: #e870d4; }
+.rarity-badge { position: absolute; top: 14px; right: 14px; padding: 4px 14px; border-radius: 14px; font-size: 12px; font-weight: 700; }
+.badge-common { background: rgba(180,160,180,0.15); color: #9a8a9a; }
+.badge-inspire { background: rgba(120,140,210,0.15); color: #6a7ec8; }
+.badge-highlight { background: rgba(230,160,60,0.15); color: #c08030; }
+.badge-legendary { background: linear-gradient(135deg, rgba(232,112,212,0.2), rgba(230,160,60,0.2)); color: #c060b0; }
+.palette-name { font-size: 22px; font-weight: 700; color: #4a2a35; display: block; padding-right: 110px; margin-bottom: 8px; }
+.palette-meta { display: flex; gap: 6px; margin-bottom: 16px; }
+.meta-tag { font-size: 12px; padding: 5px 12px; border-radius: 12px; background: #fff5f8; color: #8a6a75; }
+
+/* Color blocks */
+.color-blocks { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.color-block { flex: 1; min-width: 90px; background: #fdf8fa; border-radius: 12px; overflow: hidden; border: 1px solid #f0dce3; cursor: pointer; }
+.color-block:hover { border-color: #ffb0c0; }
+.color-swatch { height: 64px; display: flex; align-items: center; justify-content: center; position: relative; }
+.color-tap-hint { font-size: 11px; background: rgba(0,0,0,0.25); color: #fff; padding: 4px 10px; border-radius: 6px; opacity: 0; transition: opacity 0.2s; }
+.color-block:hover .color-tap-hint { opacity: 1; }
+.color-info { padding: 10px 12px; }
+.color-role { font-size: 11px; font-weight: 700; color: #ff5a7a; display: block; margin-bottom: 2px; }
+.color-name { font-size: 13px; font-weight: 600; color: #4a2a35; display: block; }
+.color-hex { font-size: 11px; color: #8a6a75; font-family: monospace; display: block; margin: 2px 0; }
+.color-usage { font-size: 10px; color: #b8a0a8; line-height: 1.4; display: block; }
+
+/* Description */
+.desc-block { background: #fdf8fa; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.desc-label { font-size: 13px; font-weight: 700; color: #ff5a7a; display: block; margin-bottom: 6px; }
+.desc-text { font-size: 13px; color: #4a2a35; line-height: 1.7; }
+
+/* Fit grid */
+.fit-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.fit-item { background: #fdf8fa; border-radius: 10px; padding: 12px 14px; }
+.fit-label { font-size: 12px; color: #8a6a75; font-weight: 600; display: block; margin-bottom: 4px; }
+.fit-text { font-size: 13px; color: #4a2a35; line-height: 1.6; }
+
+/* Prompts */
+.prompts-section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.prompt-card { background: #fdf5f8; border: 1px solid #f0dce3; border-radius: 12px; padding: 14px; }
+.prompt-label { font-size: 13px; font-weight: 700; color: #ff5a7a; display: block; margin-bottom: 8px; }
+.prompt-text { font-size: 13px; color: #4a2a35; line-height: 1.8; display: block; margin-bottom: 10px; word-break: break-all; user-select: text; }
+.btn-copy-sm { padding: 8px 16px; border-radius: 10px; background: #fff; border: 1px solid #ffccda; color: #ff5a7a; font-size: 12px; font-weight: 600; cursor: pointer; }
+.btn-copy-sm:hover { background: #fff5f8; }
+
+/* Copy all */
+.copy-all-area { display: flex; gap: 8px; margin-bottom: 14px; }
+.btn-outline { flex: 1; padding: 12px 10px; border-radius: 12px; background: #fff; border: 2px solid #ff5a7a; color: #ff5a7a; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; }
+.btn-outline:hover { background: #fff5f8; }
+.btn-hex { border-color: #d4a853; color: #d4a853; background: #fffaf5; }
+
+/* Action row */
+.action-row { display: flex; gap: 8px; }
+.btn-action { flex: 1; padding: 14px 10px; border-radius: 14px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; text-align: center; }
+.btn-fav { background: #fffaf0; color: #d4a853; border: 2px solid #f0e0c0; }
+.btn-again { background: linear-gradient(135deg, #ff7b9c, #ff5a7a); color: #fff; }
+.btn-fav:hover, .btn-again:hover { opacity: 0.85; }
+
+/* Favorites */
+.fav-section { margin-top: 24px; display: none; }
+.fav-section.show { display: block; }
+.fav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.fav-title { font-size: 18px; font-weight: 700; color: #4a2a35; }
+.btn-fav-clear { font-size: 13px; color: #c0a0a8; padding: 6px 14px; border: 1px solid #e0d0d8; border-radius: 12px; cursor: pointer; background: #fff; }
+.fav-item { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 10px; border: 1px solid #f0dce3; }
+.fav-item-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.fav-item-name { font-size: 15px; font-weight: 600; color: #4a2a35; display: block; }
+.fav-item-meta { font-size: 12px; color: #8a6a75; display: block; margin-top: 2px; }
+.fav-item-time { font-size: 11px; color: #c0b0b8; display: block; margin-top: 2px; }
+.btn-fav-del { font-size: 12px; color: #e07070; padding: 4px 12px; border: 1px solid #f0c0c0; border-radius: 10px; cursor: pointer; background: #fff; flex-shrink: 0; }
+.fav-colors-mini { display: flex; gap: 6px; }
+.fav-mini-swatch { width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0; }
+.rarity-common { color: #9a8a9a; } .rarity-inspire { color: #6a7ec8; } .rarity-highlight { color: #c08030; } .rarity-legendary { color: #c060b0; }
+
+/* Knowledge */
+.knowledge-card { background: #ffe0e8; border-radius: 12px; padding: 14px 16px; }
+.knowledge-text { font-size: 13px; color: #6a4a55; line-height: 2.1; white-space: pre-line; }
+
+/* Footer */
+.footer { text-align: center; padding: 30px 0 10px; }
+.footer-text { font-size: 13px; color: #b8a0a8; display: block; margin-bottom: 10px; }
+.contact-mini { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #b8a0a8; }
+.contact-mini span { display: flex; align-items: center; gap: 4px; }
+.btn-copy-mini { padding: 3px 10px; border-radius: 10px; border: 1px solid #f0dce3; background: #fff; color: #ff5a7a; font-size: 11px; cursor: pointer; }
+.toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(74,42,53,0.9); color: #fff; padding: 12px 28px; border-radius: 24px; font-size: 14px; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="back-row"><a href="index.html" class="btn-back">← 返回首页</a></div>
+  <div class="header"><span class="page-title">🎨 AI配色卡</span><span class="page-subtitle">给你的图片、视频、封面生成高级配色提示词</span><span class="header-hint">选择色彩方向和使用场景，生成一组可直接复制的 AI 色彩描述</span></div>
+
+  <!-- Color Direction -->
+  <div class="section-card">
+    <div class="section-title"><span>🎯 色彩方向</span></div>
+    <div class="section-body" style="display:block"><div class="tag-row" id="directionTags"></div></div>
+  </div>
+
+  <!-- Scene -->
+  <div class="section-card">
+    <div class="section-title"><span>📱 使用场景</span></div>
+    <div class="section-body" style="display:block"><div class="tag-row" id="sceneTags"></div></div>
+  </div>
+
+  <!-- Generate -->
+  <div class="gen-area"><button class="btn-gen" id="btnGen" onclick="generatePalette()">🎨 生成配色方案</button></div>
+
+  <div class="empty-hint" id="emptyHint">请选择色彩方向和使用场景，生成你的第一组配色 ✨</div>
+
+  <!-- Result -->
+  <div class="result-area" id="resultArea">
+    <div class="result-card" id="resultCard">
+      <div class="rarity-badge" id="rarityBadge"></div>
+      <span class="palette-name" id="paletteName"></span>
+      <div class="palette-meta" id="paletteMeta"></div>
+      <div class="color-blocks" id="colorBlocks"></div>
+      <div class="desc-block"><span class="desc-label">🎨 色彩氛围</span><span class="desc-text" id="paletteMood"></span></div>
+      <div class="fit-grid" id="fitGrid"></div>
+      <div class="prompts-section">
+        <div class="prompt-card"><span class="prompt-label">🤖 AI绘图色彩提示词</span><span class="prompt-text" id="promptImage"></span><button class="btn-copy-sm" onclick="copyText(document.getElementById('promptImage').textContent,'已复制 AI绘图提示词')">📝 复制</button></div>
+        <div class="prompt-card"><span class="prompt-label">🎬 AI视频色彩提示词</span><span class="prompt-text" id="promptVideo"></span><button class="btn-copy-sm" onclick="copyText(document.getElementById('promptVideo').textContent,'已复制 AI视频提示词')">📝 复制</button></div>
+        <div class="prompt-card"><span class="prompt-label">📕 小红书封面用色建议</span><span class="prompt-text" id="promptCover"></span><button class="btn-copy-sm" onclick="copyText(document.getElementById('promptCover').textContent,'已复制 封面建议')">📝 复制</button></div>
+      </div>
+      <div class="copy-all-area">
+        <button class="btn-outline" onclick="copyAllPrompts()">📋 复制完整配色方案</button>
+        <button class="btn-outline btn-hex" onclick="copyAllHex()">🎨 复制全部 HEX 色值</button>
+      </div>
+      <div class="action-row">
+        <button class="btn-action btn-fav" id="btnFav" onclick="toggleFavorite()">🤍 收藏这组配色</button>
+        <button class="btn-action btn-again" onclick="generatePalette()">🔄 再换一组</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Favorites -->
+  <div class="fav-section" id="favSection">
+    <div class="fav-header"><span class="fav-title" id="favTitle">💾 我的色彩收藏</span><button class="btn-fav-clear" onclick="clearFavorites()">清空</button></div>
+    <div id="favList"></div>
+  </div>
+
+  <!-- Knowledge -->
+  <div class="section-card">
+    <div class="section-title" onclick="toggleKnowledge()"><span>💡 色彩怎么用？</span><span class="section-arrow open" id="arrowKnowledge">▼</span></div>
+    <div class="section-body show" id="bodyKnowledge">
+      <div class="knowledge-card"><span class="knowledge-text">1. 主色：决定画面第一印象，占整体 50%-60%。
+
+2. 辅助色：帮助主色稳定画面，占整体 25%-35%。
+
+3. 点缀色：用于吸引注意力，不要太多，占 5%-10%。
+
+4. 背景色：决定整体干净程度，大面积使用时选柔和色。
+
+5. 光影色：决定氛围和情绪，暖光温馨、冷光清冷。
+
+6. 做 AI 图时，不要堆太多颜色，3-5 个核心颜色更稳定。
+
+7. 如果要刷图统一风格，可以先固定一个色系，再更换人物、动作和场景。
+
+8. 配色提示词加进 Midjourney 或 SD 的描述中，能显著提升色彩协调度。</span></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-text">更多好玩的小工具持续更新中 ✨</span>
+    <div class="contact-mini">
+      <span>微信 zoo2025zoo <button class="btn-copy-mini" onclick="copyText('zoo2025zoo','微信号已复制')">复制</button></span>
+      <span>QQ 3639588740 <button class="btn-copy-mini" onclick="copyText('3639588740','QQ号已复制')">复制</button></span>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Data ====================
+var COLOR_DIRECTIONS = ['经典撞色搭配','莫兰迪色系','马卡龙色系','高级灰色系','国风古典色','赛博霓虹色','暗黑哥特色','奶油甜妹色','港风复古色','韩系清冷色','乙游心动色','古风玄幻色','产品海报色','小红书封面色','随机灵感'];
+var SCENES = ['AI头像','AI壁纸','乙游漫剧','短剧分镜','AI视频','小红书封面','产品海报','角色设定','古风人物','赛博场景'];
+var RARITIES = [{name:'日常配色',cls:'common',weight:55},{name:'灵感配色',cls:'inspire',weight:30},{name:'高光配色',cls:'highlight',weight:12},{name:'神图配色',cls:'legendary',weight:3}];
+
+// Abbreviated palette data - key palettes from each category
+var ALL_PALETTES = [
+  // 经典撞色搭配
+  {name:'樱桃红与午夜蓝',category:'经典撞色搭配',colors:[{role:'主色',name:'樱桃红',hex:'#D4343E',usage:'人物服装主色或视觉焦点'},{role:'辅助色',name:'午夜蓝',hex:'#1B2A4A',usage:'背景暗部或服装对比色'},{role:'点缀色',name:'象牙白',hex:'#FFF8F0',usage:'皮肤高光或小装饰'},{role:'背景色',name:'深灰蓝',hex:'#2C3E50',usage:'整体氛围背景'},{role:'光影色',name:'暖琥珀',hex:'#F0A050',usage:'侧光补光和眼神光'}],mood:'这组配色对比强烈，适合戏剧性画面，红色抓眼、蓝色稳住画面，整体偏成熟和力量感。',people:'御姐、霸总、反派女角、成熟女性、西装男主',outfit:'红色丝绒长裙、深蓝西装、黑色高领毛衣、暗红唇色',background:'深色影棚、夜晚城市、深色布景、暗调室内',emotion:'强势、危险、深情、宿命感',usage:'AI头像 / 角色设定 / 短剧分镜 / 产品海报'},
+  {name:'柑橘橙与深海蓝',category:'经典撞色搭配',colors:[{role:'主色',name:'柑橘橙',hex:'#F0853B',usage:'视觉主体和亮色区域'},{role:'辅助色',name:'深海蓝',hex:'#1E5F8A',usage:'大面积暗部和服装对比'},{role:'点缀色',name:'奶油黄',hex:'#FFE8B0',usage:'高光和装饰元素'},{role:'背景色',name:'雾灰白',hex:'#F2EDE8',usage:'柔和的环境背景'},{role:'光影色',name:'落日金',hex:'#FFC078',usage:'暖调氛围光和侧光'}],mood:'温暖有活力的撞色，橙色的活泼感被深蓝压住不飘，适合阳光但不失深度的画面。',people:'少年、运动员、街头少女、阳光型角色',outfit:'橙色卫衣、蓝白条纹衫、运动外套、牛仔蓝裤',background:'海边夕阳、校园操场、城市天台、明亮室内',emotion:'活力、温暖、青春、自由',usage:'AI壁纸 / AI头像 / 短剧分镜 / 小红书封面'},
+  {name:'紫罗兰与蜂蜜金',category:'经典撞色搭配',colors:[{role:'主色',name:'紫罗兰',hex:'#7B4FA0',usage:'人物服装或视觉中心'},{role:'辅助色',name:'蜂蜜金',hex:'#D4A050',usage:'辅助亮色和装饰边'},{role:'点缀色',name:'薄荷绿',hex:'#8EC8B0',usage:'小面积点缀平衡冷暖'},{role:'背景色',name:'暖灰白',hex:'#F5F0EC',usage:'柔和干净的背景'},{role:'光影色',name:'淡紫光',hex:'#D0C0E8',usage:'柔光氛围和补光'}],mood:'优雅不沉闷的撞色，紫色高级感加金色的贵气，适合轻奢和质感画面。',people:'优雅姐姐、艺术系女生、轻熟女性、精致男主',outfit:'紫色丝绒裙、金色首饰、白色针织衫、浅灰西装',background:'花店、美术馆、欧式室内、暖光咖啡馆',emotion:'优雅、温柔、精致、浪漫',usage:'AI头像 / 小红书封面 / 产品海报 / AI壁纸'},
+  {name:'松石绿与珊瑚粉',category:'经典撞色搭配',colors:[{role:'主色',name:'松石绿',hex:'#40A898',usage:'服装或大面积主色调'},{role:'辅助色',name:'珊瑚粉',hex:'#F08070',usage:'辅助色和面部气色'},{role:'点缀色',name:'沙色',hex:'#E8D5C0',usage:'过渡色和皮肤底色'},{role:'背景色',name:'浅奶油',hex:'#FFF5EB',usage:'温柔的氛围背景'},{role:'光影色',name:'柔金',hex:'#FFE4C0',usage:'暖光滤镜效果'}],mood:'清新又有温度的撞色，适合自然和海洋主题，松弛但不松散。',people:'海边少女、自然系女主、文艺青年、森系女孩',outfit:'松石绿连衣裙、杏色开衫、白色亚麻衣、草编配饰',background:'海边、花园、植物温室、奶油色棚拍',emotion:'清新、松弛、自然、治愈',usage:'AI壁纸 / 小红书封面 / AI头像 / 产品海报'},
+  // 莫兰迪色系
+  {name:'雾蓝灰调',category:'莫兰迪色系',colors:[{role:'主色',name:'雾蓝灰',hex:'#8BA0B5',usage:'服装和画面主要色块'},{role:'辅助色',name:'灰豆绿',hex:'#A8B8A0',usage:'辅助平衡冷暖'},{role:'点缀色',name:'暗玫瑰',hex:'#C09098',usage:'小面积增加温度'},{role:'背景色',name:'米灰白',hex:'#EDE8E4',usage:'大面积柔和的背景'},{role:'光影色',name:'冷灰光',hex:'#D8DCE3',usage:'柔和的冷调环境光'}],mood:'冷静温柔，不张扬的高级配色，适合需要内敛情绪的画面，每一帧都像油画。',people:'清冷女主、画师、作家、安静少女、学者',outfit:'雾蓝毛衣、灰色大衣、豆绿围巾、白衬衫',background:'书房、画室、雨天窗边、北欧风格室内',emotion:'安静、清冷、内敛、知性',usage:'AI头像 / AI壁纸 / 角色设定 / 短剧分镜'},
+  {name:'灰粉低语',category:'莫兰迪色系',colors:[{role:'主色',name:'灰粉',hex:'#C8A8B0',usage:'人物肤色氛围和服装色'},{role:'辅助色',name:'灰紫',hex:'#B0A0B8',usage:'暗部和阴影色'},{role:'点缀色',name:'灰蓝',hex:'#98A8B8',usage:'冷暖平衡点缀'},{role:'背景色',name:'米灰',hex:'#E8E0DC',usage:'大面积背景'},{role:'光影色',name:'暖灰光',hex:'#E0D5D0',usage:'柔和的暖调自然光'}],mood:'像旧照片一样的温柔色彩，安静但有温度，适合表达细腻情感的题材。',people:'温柔学姐、害羞少女、文艺女主、内向角色',outfit:'灰粉毛衣、米色围巾、浅灰裙子、棉麻质地',background:'午后的卧室、旧书店、窗边、温柔的室内',emotion:'温柔、怀旧、安静、内向',usage:'乙游漫剧 / AI头像 / AI壁纸 / 角色设定'},
+  // 马卡龙
+  {name:'樱花奶油',category:'马卡龙色系',colors:[{role:'主色',name:'樱花粉',hex:'#F7B8C8',usage:'人物服装和视觉焦点'},{role:'辅助色',name:'奶油白',hex:'#FFF4E8',usage:'大面积留白和亮部'},{role:'点缀色',name:'薄荷绿',hex:'#B0DCC8',usage:'小清新装饰元素'},{role:'背景色',name:'浅杏',hex:'#FDE8DC',usage:'温暖柔和的背景'},{role:'光影色',name:'柔粉光',hex:'#FFE0E8',usage:'粉色柔光氛围'}],mood:'甜而不腻的马卡龙配色，适合甜甜的少女感画面，干净轻盈有呼吸。',people:'甜妹、少女偶像、可爱女主、花季少女',outfit:'粉色毛衣、白色连衣裙、蕾丝元素、蝴蝶结',background:'甜品店、花园、粉色房间、春日户外',emotion:'甜美、可爱、梦幻、幸福',usage:'AI头像 / 小红书封面 / AI壁纸 / 乙游漫剧'},
+  {name:'香芋薄荷',category:'马卡龙色系',colors:[{role:'主色',name:'香芋紫',hex:'#D0B8E0',usage:'服装或主体视觉'},{role:'辅助色',name:'薄荷绿',hex:'#A8D8C8',usage:'辅助清新感'},{role:'点缀色',name:'奶油黄',hex:'#FFE8A0',usage:'温暖小装饰'},{role:'背景色',name:'奶白',hex:'#FFF8F2',usage:'干净柔和的背景'},{role:'光影色',name:'淡紫光',hex:'#E8D8F0',usage:'淡紫色氛围光'}],mood:'童话感的马卡龙配色，像精灵住的森林小屋，适合奇幻和治愈主题。',people:'精灵少女、魔法少女、童话角色、梦幻女主',outfit:'紫色蓬蓬裙、薄荷绿丝带、奶油黄饰品、蕾丝',background:'童话森林、花海、梦幻房间、糖果色场景',emotion:'梦幻、天真、奇趣、治愈',usage:'AI头像 / AI壁纸 / 角色设定 / 小红书封面'},
+  // 高级灰
+  {name:'月光银灰',category:'高级灰色系',colors:[{role:'主色',name:'月光银',hex:'#C8C4C0',usage:'画面整体金属灰基调'},{role:'辅助色',name:'石墨灰',hex:'#686868',usage:'暗部阴影和对比'},{role:'点缀色',name:'珍珠白',hex:'#F5F0EC',usage:'高光亮部'},{role:'背景色',name:'薄雾灰',hex:'#E0DCD8',usage:'大面积背景'},{role:'光影色',name:'冷银光',hex:'#D8D4D0',usage:'冷调金属反光'}],mood:'极简高级的灰色组合，像月光下的金属和丝绸，适合需要优雅和克制的画面。',people:'高冷角色、成熟女性、总裁男主、极简风',outfit:'银灰西装、深灰大衣、白色衬衫、丝绸质感',background:'现代建筑、灰色影棚、极简室内、工业风',emotion:'高级、克制、优雅、理性',usage:'产品海报 / AI头像 / 角色设定 / 小红书封面'},
+  // 国风
+  {name:'青黛鎏金',category:'国风古典色',colors:[{role:'主色',name:'青黛',hex:'#4A6B6B',usage:'古风衣袍和山水主色'},{role:'辅助色',name:'鎏金',hex:'#C8A050',usage:'金边纹饰和首饰'},{role:'点缀色',name:'朱砂',hex:'#C04030',usage:'印章或宫墙点缀'},{role:'背景色',name:'宣纸白',hex:'#F5F0E8',usage:'古典画卷背景'},{role:'光影色',name:'暖烛光',hex:'#F0D898',usage:'古风烛火氛围光'}],mood:'青绿山水和金色宫殿的配色，典雅庄重，适合需要古风高级感的画面。',people:'古风神女、剑客、王爷、古风仕女、文人',outfit:'青黛色长袍、金色发冠、朱砂配饰、丝绸衣料',background:'古风宫殿、山水画境、竹林、书斋',emotion:'典雅、庄重、高贵、悠远',usage:'古风人物 / AI壁纸 / AI头像 / 短剧分镜'},
+  // 赛博
+  {name:'霓虹紫蓝',category:'赛博霓虹色',colors:[{role:'主色',name:'霓虹蓝',hex:'#3090FF',usage:'主光源和科技元素'},{role:'辅助色',name:'电光紫',hex:'#A040E0',usage:'辅助霓虹光效'},{role:'点缀色',name:'荧光粉',hex:'#FF50A0',usage:'高亮警示和LOGO'},{role:'背景色',name:'深黑蓝',hex:'#0C1220',usage:'赛博城市夜景底色'},{role:'光影色',name:'青蓝光',hex:'#40C0E0',usage:'全息投影和环境光'}],mood:'经典赛博朋克配色，蓝紫霓虹在深色背景下极其抢眼，适合科技感和未来感画面。',people:'赛博格、黑客、机械姬、未来战士、街头义体',outfit:'发光装甲、透明雨衣、LED线缆、机能风外套',background:'霓虹城市、地下舞池、数据空间、雨夜街道',emotion:'科技、迷幻、未来、反叛',usage:'赛博场景 / AI壁纸 / 角色设定 / 短剧分镜'},
+  // 暗黑
+  {name:'黑玫瑰',category:'暗黑哥特色',colors:[{role:'主色',name:'暗黑',hex:'#1A1018',usage:'服装和整体暗调'},{role:'辅助色',name:'酒红',hex:'#702838',usage:'唇色和暗部层次'},{role:'点缀色',name:'暗金',hex:'#A08048',usage:'首饰和精致点缀'},{role:'背景色',name:'深灰紫',hex:'#282028',usage:'哥特氛围背景'},{role:'光影色',name:'冷银月',hex:'#D0C8D8',usage:'清冷月光和轮廓光'}],mood:'优雅的黑暗美学，黑中透出酒红和暗金，像哥特城堡里的玫瑰，危险而美丽。',people:'吸血鬼女王、哥特少女、暗黑公主、神秘角色',outfit:'黑色丝绒长裙、酒红斗篷、暗金首饰、蕾丝手套',background:'哥特城堡、月光墓地、暗黑森林、旧教堂',emotion:'神秘、危险、高贵、孤独',usage:'角色设定 / AI壁纸 / AI头像 / 短剧分镜'},
+  // 奶油甜妹
+  {name:'杏桃奶油',category:'奶油甜妹色',colors:[{role:'主色',name:'杏桃粉',hex:'#F8C8B8',usage:'面部氛围和服装主色'},{role:'辅助色',name:'奶油白',hex:'#FFF6EE',usage:'大面积留白和亮部'},{role:'点缀色',name:'蜜桃橙',hex:'#F8B090',usage:'腮红和气色点缀'},{role:'背景色',name:'浅杏',hex:'#FDE8DA',usage:'整体温暖背景'},{role:'光影色',name:'柔蜜光',hex:'#FFE8D8',usage:'温柔的暖调阳光'}],mood:'像奶油蛋糕上的蜜桃一样甜软，适合需要亲和力和少女感的温暖画面。',people:'甜妹、萌系少女、日系女主、邻家妹妹',outfit:'杏色毛衣、白色连衣裙、蜜桃色腮红、毛绒配饰',background:'甜品店、卧室、花园、温暖的午后',emotion:'甜美、温暖、柔软、治愈',usage:'AI头像 / 小红书封面 / 乙游漫剧 / AI壁纸'},
+  // 港风
+  {name:'胶片红绿',category:'港风复古色',colors:[{role:'主色',name:'胶片红',hex:'#C03038',usage:'港风招牌和服装主色'},{role:'辅助色',name:'复古绿',hex:'#387050',usage:'旧建筑和暗部'},{role:'点缀色',name:'暖黄',hex:'#E8C870',usage:'霓虹灯和灯光'},{role:'背景色',name:'旧墙灰',hex:'#C8C0B0',usage:'老建筑墙面底色'},{role:'光影色',name:'霓虹暖光',hex:'#F0D090',usage:'港风霓虹环境光'}],mood:'90年代港风电影配色，红绿撞色加暖黄灯光，画面自带故事感和怀旧氛围。',people:'港风美人、复古少年、旧时光女主、街头角色',outfit:'红色连衣裙、复古绿西装、暖黄灯光下的剪影',background:'霓虹招牌、旧街道、茶餐厅、老式楼梯',emotion:'怀旧、迷离、故事感、暧昧',usage:'AI头像 / AI壁纸 / 短剧分镜 / 小红书封面'},
+  // 韩系
+  {name:'雾灰蓝白',category:'韩系清冷色',colors:[{role:'主色',name:'雾蓝',hex:'#A8BCC8',usage:'服装和冷调主色'},{role:'辅助色',name:'冷白',hex:'#F4F6F8',usage:'大面积亮部和高光'},{role:'点缀色',name:'浅灰',hex:'#C8CCD0',usage:'过渡和暗部'},{role:'背景色',name:'冰白',hex:'#F8FAFC',usage:'极净的背景'},{role:'光影色',name:'冷蓝光',hex:'#D8E4EC',usage:'清冷的自然光'}],mood:'韩系清冷感配色，像冬日早晨的雾气和冰面，干净到极致，适合高冷角色。',people:'清冷女主、韩系少年、高冷学长、冰山美人',outfit:'雾蓝大衣、白色高领、浅灰围巾、简约设计',background:'冬日街道、白色咖啡店、雪景、极简室内',emotion:'清冷、干净、距离感、克制',usage:'AI头像 / AI壁纸 / 小红书封面 / 乙游漫剧'},
+  // 乙游
+  {name:'午后金白',category:'乙游心动色',colors:[{role:'主色',name:'暖金',hex:'#E8C888',usage:'阳光和画面暖调'},{role:'辅助色',name:'奶白',hex:'#FFF6EE',usage:'皮肤亮部和留白'},{role:'点缀色',name:'耳尖红',hex:'#E8A0A0',usage:'害羞的腮红氛围'},{role:'背景色',name:'浅米',hex:'#F8F0E4',usage:'温暖的午后背景'},{role:'光影色',name:'柔金光',hex:'#F0D8A8',usage:'金色阳光滤镜'}],mood:'乙游中最经典的心动配色，午后金色阳光洒在两个人身上，暧昧又温暖的氛围。',people:'乙游男主、心动对象、阳光系角色、温柔学长',outfit:'白色衬衫、浅米色毛衣、校服、简约暖调服装',background:'午后的教室、樱花树下、天台、阳光窗边',emotion:'心动、温暖、暧昧、初恋',usage:'乙游漫剧 / AI头像 / 短剧分镜 / AI壁纸'},
+  // 古风玄幻
+  {name:'玄黑赤金',category:'古风玄幻色',colors:[{role:'主色',name:'玄黑',hex:'#1C1818',usage:'古风衣袍和深沉主色'},{role:'辅助色',name:'赤金',hex:'#C89038',usage:'龙纹和神兵利器'},{role:'点缀色',name:'朱砂',hex:'#B83830',usage:'法阵纹路和印记'},{role:'背景色',name:'暗夜蓝',hex:'#182028',usage:'玄幻夜空背景'},{role:'光影色',name:'金光',hex:'#F0D070',usage:'神力光芒和特效'}],mood:'霸气的古风玄幻配色，玄黑为底色，金色和红色点亮画面，适合神魔和仙侠题材。',people:'魔尊、神君、战神、上古神兽、仙侠主角',outfit:'玄黑龙袍、赤金铠甲、朱砂纹路、金色神纹',background:'仙宫、魔界、战场、天劫降临、星辰大海',emotion:'威严、霸气、神圣、震撼',usage:'古风玄幻色 / 角色设定 / AI壁纸 / 短剧分镜'},
+  // 产品海报
+  {name:'高级黑金',category:'产品海报色',colors:[{role:'主色',name:'纯黑',hex:'#1A1A1A',usage:'产品背景和边框'},{role:'辅助色',name:'香槟金',hex:'#C8A860',usage:'LOGO和高光'},{role:'点缀色',name:'亮金',hex:'#E0C878',usage:'产品和文字高亮'},{role:'背景色',name:'深灰黑',hex:'#282828',usage:'层次背景'},{role:'光影色',name:'暖金反射',hex:'#D8C088',usage:'金属表面反射光'}],mood:'奢侈品海报配色，黑金搭配的高级感，适合需要商务和高端气质的产品画面。',people:'模特、商务人士',outfit:'黑色西装、金色首饰、丝绒面料、皮革配件',background:'黑色影棚、金色灯光、深色大理石、暗调空间',emotion:'高级、奢华、权威、品质',usage:'产品海报 / 角色设定 / AI头像 / 小红书封面'},
+  // 小红书封面
+  {name:'奶油粉白封面',category:'小红书封面色',colors:[{role:'主色',name:'奶油粉',hex:'#F8D8D8',usage:'封面主体氛围色'},{role:'辅助色',name:'纯白',hex:'#FFFFFF',usage:'标题区域留白'},{role:'点缀色',name:'深玫瑰',hex:'#A04050',usage:'标题文字和强调'},{role:'背景色',name:'浅杏白',hex:'#FFF4F0',usage:'大面积封面背景'},{role:'光影色',name:'柔粉光',hex:'#FFE8E4',usage:'柔和的封面光泽'}],mood:'小红书最受欢迎的封面配色，奶油粉温柔吸睛，白色留白让标题清晰可读，适合女性向内容。',people:'封面模特、博主',outfit:'适合各类服装',background:'纯色背景或柔和场景',emotion:'温柔、吸睛、精致',usage:'小红书封面 / AI头像 / AI壁纸'}
+];
+
+var SCENE_PROMPT_MODIFIERS = {
+  'AI头像':{focus:'更强调肤色自然、服装色彩、眼神氛围、背景干净、脸部视觉稳定。',modifier:'面部色彩过渡自然，背景不抢色，整体色彩让脸部作为第一视觉焦点。'},
+  'AI壁纸':{focus:'更强调大面积背景色、装饰元素、画面氛围和纵向构图。',modifier:'背景色彩舒展有层次，画面不拥挤，色彩适合长时间观看不疲劳。'},
+  '乙游漫剧':{focus:'更强调暧昧、心动、光影、人物关系、眼神拉扯。',modifier:'两个人物的服装色彩互相呼应不冲突，光影色营造心动氛围，背景色柔和不过分抢眼。'},
+  '短剧分镜':{focus:'更强调镜头中的光影变化、场景色调、情绪推进。',modifier:'色调随场景情绪变化，但保持整体统一，关键帧的色彩要有记忆点。'},
+  'AI视频':{focus:'更强调连续镜头色调统一、光影过渡、画面不跳色。',modifier:'视频所有镜头使用统一的色彩基调，光影色连贯，避免前后镜头色彩跳变，转场时色彩平滑过渡。'},
+  '小红书封面':{focus:'更强调醒目、干净、标题区域留白、点击感。',modifier:'封面背景色要为标题留出干净的显示区域，主色有足够的识别度，点缀色用于吸引眼球。'},
+  '产品海报':{focus:'更强调产品主体、背景层次、商业质感和卖点突出。',modifier:'产品主体的色彩要突出于背景，光影色增强产品质感，点缀色用于高亮卖点和LOGO。'},
+  '角色设定':{focus:'更强调人物服装、发色、背景、阵营和气质统一。',modifier:'服装色彩体现角色性格和阵营，背景色强化世界观，主色和辅助色要符合角色设定。'},
+  '古风人物':{focus:'更强调国风色名、衣料、花纹、光影和场景意境。',modifier:'使用古典色名增强画面意境，衣料色彩体现身份地位，花纹色彩和主色协调。'},
+  '赛博场景':{focus:'更强调霓虹、冷暖对比、夜景、金属质感和科技感。',modifier:'霓虹色和背景暗色的对比要强烈，光影色多用冷暖双色，金属表面有色彩反射。'}
+};
+
+// ==================== State ====================
+var state = { selectedDirection: '经典撞色搭配', selectedScene: 'AI头像', currentResult: null, isFavorited: false, isRolling: false };
+
+// ==================== Init ====================
+initTags('directionTags', COLOR_DIRECTIONS, state.selectedDirection, 'selectedDirection');
+initTags('sceneTags', SCENES, state.selectedScene, 'selectedScene');
+loadFavorites();
+
+function initTags(id, items, selected, key) {
+  var html = '';
+  items.forEach(function(item) { html += '<span class="tag' + (item === selected ? ' active' : '') + '" onclick="selectTag(this,\'' + key + '\',\'' + item.replace(/'/g,"\\'") + '\')">' + item + '</span>'; });
+  document.getElementById(id).innerHTML = html;
+}
+function selectTag(el, key, val) {
+  if (key === 'selectedDirection' && val === '随机灵感') { var others = COLOR_DIRECTIONS.filter(function(d){return d!=='随机灵感';}); val = pick(others); }
+  state[key] = val; var tags = el.parentElement.querySelectorAll('.tag'); tags.forEach(function(t){t.classList.remove('active');}); el.classList.add('active');
+}
+function toggleKnowledge() {
+  var body = document.getElementById('bodyKnowledge'), arrow = document.getElementById('arrowKnowledge');
+  var isOpen = body.classList.contains('show');
+  if (isOpen) { body.classList.remove('show'); arrow.classList.remove('open'); }
+  else { body.classList.add('show'); arrow.classList.add('open'); }
+}
+
+// ==================== Helpers ====================
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function weightedPick(items) { var total = 0; for (var i = 0; i < items.length; i++) total += items[i].weight; var r = Math.random() * total; for (var j = 0; j < items.length; j++) { r -= items[j].weight; if (r <= 0) return items[j]; } return items[items.length - 1]; }
+
+// ==================== Generate ====================
+function generatePalette() {
+  if (state.isRolling) return;
+  state.isRolling = true;
+  var btn = document.getElementById('btnGen'); btn.textContent = '🎨 正在调配今日色彩…'; btn.classList.add('rolling');
+  document.getElementById('resultArea').classList.remove('show'); document.getElementById('emptyHint').style.display = 'none';
+
+  setTimeout(function() {
+    var result = buildPalette(); state.currentResult = result; state.isFavorited = false;
+    document.getElementById('rarityBadge').textContent = result.rarity.name;
+    document.getElementById('rarityBadge').className = 'rarity-badge badge-' + result.rarity.cls;
+    document.getElementById('resultCard').className = 'result-card card-' + result.rarity.cls;
+    document.getElementById('paletteName').textContent = result.name;
+    document.getElementById('paletteMeta').innerHTML = '<span class="meta-tag">🎯 ' + state.selectedDirection + '</span><span class="meta-tag">📱 ' + state.selectedScene + '</span>';
+    document.getElementById('btnFav').textContent = '🤍 收藏这组配色'; document.getElementById('btnFav').classList.remove('favorited');
+
+    var blocksHtml = '';
+    result.colors.forEach(function(c) {
+      blocksHtml += '<div class="color-block" onclick="copyText(\'' + c.hex + '\',\'已复制 ' + c.name + ' ' + c.hex + '\')"><div class="color-swatch" style="background:' + c.hex + '"><span class="color-tap-hint">点击复制</span></div><div class="color-info"><span class="color-role">' + c.role + '</span><span class="color-name">' + c.name + '</span><span class="color-hex">' + c.hex + '</span><span class="color-usage">' + c.usage + '</span></div></div>';
+    });
+    document.getElementById('colorBlocks').innerHTML = blocksHtml;
+    document.getElementById('paletteMood').textContent = result.mood;
+    document.getElementById('fitGrid').innerHTML = '<div class="fit-item"><span class="fit-label">👤 适合人物</span><span class="fit-text">' + result.people + '</span></div><div class="fit-item"><span class="fit-label">👗 适合服装</span><span class="fit-text">' + result.outfit + '</span></div><div class="fit-item"><span class="fit-label">🏞 适合背景</span><span class="fit-text">' + result.background + '</span></div><div class="fit-item"><span class="fit-label">💭 画面情绪</span><span class="fit-text">' + result.emotion + '</span></div><div class="fit-item"><span class="fit-label">📌 推荐用途</span><span class="fit-text">' + result.usage + '</span></div>';
+    document.getElementById('promptImage').textContent = result.promptImage;
+    document.getElementById('promptVideo').textContent = result.promptVideo;
+    document.getElementById('promptCover').textContent = result.promptCover;
+    document.getElementById('resultArea').classList.add('show');
+    document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    state.isRolling = false; btn.textContent = '🎨 生成配色方案'; btn.classList.remove('rolling');
+  }, 500 + Math.random() * 500);
+}
+
+function buildPalette() {
+  var dir = state.selectedDirection, scene = state.selectedScene, rarity = weightedPick(RARITIES);
+  var candidates = ALL_PALETTES.filter(function(p){return p.category === dir;});
+  if (candidates.length === 0) candidates = ALL_PALETTES;
+  var palette = pick(candidates);
+  var sceneMod = SCENE_PROMPT_MODIFIERS[scene] || SCENE_PROMPT_MODIFIERS['AI头像'];
+  var mainColor = palette.colors[0], auxColor = palette.colors[1], accentColor = palette.colors[2], bgColor = palette.colors[3], lightColor = palette.colors[4];
+  var rarityPrefix = rarity.cls === 'legendary' ? '✨ ' : rarity.cls === 'highlight' ? '🔥 ' : '';
+  var paletteName = rarityPrefix + palette.name;
+  var promptImage = '色彩采用【' + palette.name + '】，以' + mainColor.name + '(' + mainColor.hex + ')和' + auxColor.name + '(' + auxColor.hex + ')作为主视觉，辅以' + accentColor.name + '(' + accentColor.hex + ')点缀，背景为柔和' + bgColor.name + '(' + bgColor.hex + ')，光影使用' + lightColor.name + '(' + lightColor.hex + ')。' + palette.mood + ' ' + sceneMod.focus;
+  if (rarity.cls === 'legendary') promptImage += ' 整体色彩具有极高的审美价值和视觉冲击力，适合作为标杆级参考图。';
+  var promptVideo = '视频整体色调为【' + palette.name + '】，人物服装以' + mainColor.name + '(' + mainColor.hex + ')为主，场景背景保持' + bgColor.name + '(' + bgColor.hex + ')与' + auxColor.name + '(' + auxColor.hex + ')，镜头高光带有' + lightColor.name + '(' + lightColor.hex + ')。' + palette.mood + ' ' + sceneMod.modifier;
+  var promptCover = '封面建议使用' + bgColor.name + '(' + bgColor.hex + ')作为大面积背景，标题文字使用深色，重点词用' + mainColor.name + '(' + mainColor.hex + ')强调，装饰元素可用' + accentColor.name + '(' + accentColor.hex + ')。整体适合做' + scene + '类封面，注意保留标题区域留白。';
+  return { name: paletteName, colors: palette.colors, mood: palette.mood, people: palette.people, outfit: palette.outfit, background: palette.background, emotion: palette.emotion, usage: palette.usage, promptImage: promptImage, promptVideo: promptVideo, promptCover: promptCover, rarity: rarity };
+}
+
+// ==================== Copy ====================
+function copyText(text, msg) {
+  if (!text) { showToast('请先生成一组配色'); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function(){showToast(msg);}).catch(function(){fallbackCopy(text,msg);}); }
+  else fallbackCopy(text, msg);
+}
+function fallbackCopy(text, msg) { var ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='-9999px'; document.body.appendChild(ta); ta.focus(); ta.select(); try{document.execCommand('copy');showToast(msg);}catch(e){showToast('复制失败，请手动复制');} document.body.removeChild(ta); }
+
+function copyAllPrompts() {
+  if (!state.currentResult) { showToast('请先生成一组配色'); return; }
+  var r = state.currentResult, text = '【' + r.name + '】\n\n--- 色彩方案 ---\n';
+  r.colors.forEach(function(c){ text += c.role + '：' + c.name + ' ' + c.hex + '（' + c.usage + '）\n'; });
+  text += '\n--- 色彩氛围 ---\n' + r.mood + '\n\n--- AI绘图色彩提示词 ---\n' + r.promptImage + '\n\n--- AI视频色彩提示词 ---\n' + r.promptVideo + '\n\n--- 小红书封面用色建议 ---\n' + r.promptCover;
+  copyText(text, '完整方案已复制 ✅');
+}
+function copyAllHex() {
+  if (!state.currentResult) { showToast('请先生成一组配色'); return; }
+  var text = '';
+  state.currentResult.colors.forEach(function(c,i){ text += c.role + '：' + c.hex; if (i < state.currentResult.colors.length - 1) text += '\n'; });
+  copyText(text, '已复制全部 HEX 色值');
+}
+
+// ==================== Favorites ====================
+function loadFavorites() { try{var favs=JSON.parse(localStorage.getItem('colorcard_favorites')||'[]');renderFavorites(favs);}catch(e){renderFavorites([]);} }
+function saveFavorites(favs) { localStorage.setItem('colorcard_favorites', JSON.stringify(favs)); }
+function toggleFavorite() {
+  if (!state.currentResult) { showToast('请先生成一组配色'); return; }
+  var favs = JSON.parse(localStorage.getItem('colorcard_favorites') || '[]');
+  if (state.isFavorited) { favs = favs.filter(function(f){return f.paletteName !== state.currentResult.name;}); saveFavorites(favs); state.isFavorited = false; document.getElementById('btnFav').textContent = '🤍 收藏这组配色'; showToast('已取消收藏'); }
+  else { favs.unshift({paletteName:state.currentResult.name,paletteColors:state.currentResult.colors,paletteMood:state.currentResult.mood,promptImage:state.currentResult.promptImage,promptVideo:state.currentResult.promptVideo,promptCover:state.currentResult.promptCover,selectedDirection:state.selectedDirection,selectedScene:state.selectedScene,rarityName:state.currentResult.rarity.name,rarityClass:state.currentResult.rarity.cls,timestamp:new Date().toLocaleString('zh-CN')}); saveFavorites(favs); state.isFavorited = true; document.getElementById('btnFav').textContent = '💾 已收藏'; showToast('已收藏 💾'); }
+  renderFavorites(favs);
+}
+function deleteFavorite(index) { var favs = JSON.parse(localStorage.getItem('colorcard_favorites')||'[]'); favs.splice(index,1); saveFavorites(favs); renderFavorites(favs); showToast('已删除'); }
+function clearFavorites() { if(!confirm('确定要清空所有色彩收藏吗？'))return; saveFavorites([]); renderFavorites([]); showToast('已清空'); }
+function renderFavorites(favs) {
+  var section = document.getElementById('favSection'), list = document.getElementById('favList'), title = document.getElementById('favTitle');
+  if (favs.length === 0) { section.classList.remove('show'); return; }
+  section.classList.add('show'); title.textContent = '💾 我的色彩收藏（' + favs.length + '）';
+  var html = '';
+  favs.forEach(function(item,i) {
+    var miniSwatches = '';
+    item.paletteColors.forEach(function(c){ miniSwatches += '<div class="fav-mini-swatch" style="background:' + c.hex + '"></div>'; });
+    html += '<div class="fav-item"><div class="fav-item-top"><div class="fav-item-info"><span class="fav-item-name">' + item.paletteName + '</span><span class="fav-item-meta">' + item.selectedDirection + ' · <span class="rarity-' + item.rarityClass + '">' + item.rarityName + '</span></span><span class="fav-item-time">' + item.timestamp + '</span></div><span class="btn-fav-del" onclick="event.stopPropagation();deleteFavorite(' + i + ')">删除</span></div><div class="fav-colors-mini">' + miniSwatches + '</div></div>';
+  });
+  list.innerHTML = html;
+}
+
+// ==================== Toast ====================
+var toastTimer;
+function showToast(msg) { var toast = document.getElementById('toast'); toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function(){toast.classList.remove('show');}, 1800); }
+</script>
+</body>
+</html>

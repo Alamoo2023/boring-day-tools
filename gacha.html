@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI提示词扭蛋机 - 今天也是无聊的一天</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: #fff5f8; color: #4a2a35; min-height: 100vh; line-height: 1.6;
+}
+.container { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; }
+
+/* Back button */
+.back-row { margin-bottom: 8px; }
+.btn-back {
+  display: inline-flex; align-items: center; gap: 4px; padding: 8px 16px;
+  border-radius: 18px; border: 1px solid #f0dce3; background: #fff; color: #8a6a75;
+  font-size: 13px; cursor: pointer; text-decoration: none; transition: all 0.15s;
+}
+.btn-back:hover { border-color: #ff5a7a; color: #ff5a7a; }
+
+/* Header */
+.header { text-align: center; padding: 12px 0 20px; }
+.page-title { font-size: 28px; font-weight: 800; color: #ff5a7a; display: block; }
+.page-subtitle { font-size: 14px; color: #8a6a75; margin-top: 4px; display: block; }
+
+/* Option section */
+.option-section { margin-bottom: 16px; }
+.option-label { font-size: 14px; font-weight: 600; color: #4a2a35; margin-bottom: 8px; display: block; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+  display: inline-flex; align-items: center; padding: 8px 16px; border-radius: 18px;
+  border: 2px solid #f0dce3; background: #fff; color: #8a6a75; font-size: 13px;
+  cursor: pointer; user-select: none; transition: all 0.15s; flex-shrink: 0;
+}
+.tag:hover { border-color: #ffb0c0; }
+.tag.active { background: #ff5a7a; color: #fff; border-color: #ff5a7a; }
+
+/* Roll button */
+.roll-area { padding: 20px 0 16px; }
+.btn-roll {
+  width: 100%; padding: 18px; border-radius: 20px;
+  background: linear-gradient(135deg, #ff7b9c, #ff5a7a); color: #fff;
+  font-size: 20px; font-weight: 700; border: none; cursor: pointer;
+  letter-spacing: 2px; box-shadow: 0 6px 24px rgba(255,90,122,0.3); transition: all 0.2s;
+}
+.btn-roll:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-roll:active { transform: scale(0.96); box-shadow: 0 3px 12px rgba(255,90,122,0.2); }
+.btn-roll.rolling { opacity: 0.7; pointer-events: none; }
+
+/* Result card */
+.result-area { margin-top: 8px; display: none; }
+.result-area.show { display: block; }
+.result-card {
+  position: relative; background: #fff; border-radius: 20px; padding: 28px 20px 20px;
+  border: 2px solid #f0dce3; box-shadow: 0 4px 24px rgba(180,120,140,0.1);
+  animation: cardIn 0.5s ease-out;
+}
+@keyframes cardIn { 0% { opacity: 0; transform: translateY(20px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+.result-card.card-common { border-color: #d0d8e0; }
+.result-card.card-rare { border-color: #c0d0f0; }
+.result-card.card-super-rare { border-color: #f0c060; }
+.result-card.card-legendary { border-color: #e870d4; }
+
+/* Rarity badge */
+.rarity-badge {
+  position: absolute; top: 14px; right: 14px; padding: 4px 14px;
+  border-radius: 14px; font-size: 12px; font-weight: 700;
+}
+.badge-common { background: rgba(139,157,195,0.15); color: #8b9dc3; }
+.badge-rare { background: rgba(107,150,220,0.15); color: #6b96dc; }
+.badge-super-rare { background: rgba(240,160,80,0.15); color: #e09030; }
+.badge-legendary { background: linear-gradient(135deg, rgba(232,112,212,0.2), rgba(240,160,80,0.2)); color: #c060b0; }
+
+.result-title { font-size: 22px; font-weight: 700; color: #4a2a35; display: block; padding-right: 100px; margin-bottom: 12px; }
+.result-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.meta-item { font-size: 12px; padding: 5px 12px; border-radius: 12px; background: #fff5f8; color: #8a6a75; }
+.result-details { background: #fdf8fa; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.detail-row { display: flex; margin-bottom: 6px; line-height: 1.6; }
+.detail-row:last-child { margin-bottom: 0; }
+.detail-label { font-size: 13px; color: #ff5a7a; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.detail-text { font-size: 13px; color: #4a2a35; }
+.prompt-box { background: #fdf5f8; border: 1px solid #f0dce3; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.prompt-label { font-size: 13px; color: #ff5a7a; font-weight: 700; display: block; margin-bottom: 8px; }
+.prompt-text { font-size: 13px; color: #4a2a35; line-height: 1.8; word-break: break-all; user-select: text; }
+.action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-action {
+  flex: 1; min-width: 80px; padding: 12px 10px; border-radius: 12px;
+  font-size: 13px; font-weight: 600; cursor: pointer; border: 2px solid #f0dce3;
+  background: #fff; color: #4a2a35; text-align: center; transition: all 0.15s;
+}
+.btn-action:hover { opacity: 0.8; }
+.btn-copy { background: #fff5f8; color: #ff5a7a; border-color: #ffccda; }
+.btn-fav { background: #fffaf0; color: #d4a853; border-color: #f0e0c0; }
+.btn-fav.favorited { background: #fffaf0; }
+.btn-roll-again { background: linear-gradient(135deg, #ff7b9c, #ff5a7a); color: #fff; border: none; }
+
+/* Favorites */
+.fav-section { margin-top: 28px; display: none; }
+.fav-section.show { display: block; }
+.fav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.fav-title { font-size: 18px; font-weight: 700; color: #4a2a35; }
+.btn-fav-clear { font-size: 13px; color: #c0a0a8; padding: 6px 14px; border: 1px solid #e0d0d8; border-radius: 12px; cursor: pointer; background: #fff; }
+.fav-item { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 10px; border: 1px solid #f0dce3; cursor: pointer; transition: all 0.15s; }
+.fav-item:hover { border-color: #ffb0c0; }
+.fav-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.fav-item-title { font-size: 15px; font-weight: 600; color: #4a2a35; flex: 1; }
+.fav-item-badge { font-size: 11px; padding: 3px 10px; border-radius: 10px; }
+.fav-item-prompt { font-size: 12px; color: #8a6a75; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+.fav-item-time { font-size: 11px; color: #c0b0b8; }
+
+/* Footer */
+.footer { text-align: center; padding: 30px 0 10px; }
+.footer-text { font-size: 13px; color: #b8a0a8; display: block; margin-bottom: 10px; }
+.contact-mini { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #b8a0a8; }
+.contact-mini span { display: flex; align-items: center; gap: 4px; }
+.btn-copy-mini { padding: 3px 10px; border-radius: 10px; border: 1px solid #f0dce3; background: #fff; color: #ff5a7a; font-size: 11px; cursor: pointer; }
+
+/* Toast */
+.toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(74,42,53,0.9); color: #fff; padding: 12px 28px; border-radius: 24px; font-size: 14px; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="back-row"><a href="index.html" class="btn-back">← 返回首页</a></div>
+  <div class="header"><span class="page-title">🎰 AI提示词扭蛋机</span><span class="page-subtitle">选择主题，抽取一条 AI 绘图提示词</span></div>
+
+  <!-- Tool -->
+  <div class="option-section"><span class="option-label">🎯 目标工具</span><div class="tag-row" id="toolTags"></div></div>
+  <!-- Genre -->
+  <div class="option-section"><span class="option-label">🎨 题材类型</span><div class="tag-row" id="genreTags"></div></div>
+  <!-- Style -->
+  <div class="option-section"><span class="option-label">✨ 风格氛围</span><div class="tag-row" id="styleTags"></div></div>
+  <!-- Ratio -->
+  <div class="option-section"><span class="option-label">📐 画幅比例</span><div class="tag-row" id="ratioTags"></div></div>
+
+  <!-- Roll -->
+  <div class="roll-area"><button class="btn-roll" id="btnRoll" onclick="rollGacha()">🎰 抽取提示词</button></div>
+
+  <!-- Result -->
+  <div class="result-area" id="resultArea">
+    <div class="result-card" id="resultCard">
+      <div class="rarity-badge" id="rarityBadge"></div>
+      <span class="result-title" id="resultTitle"></span>
+      <div class="result-meta" id="resultMeta"></div>
+      <div class="result-details" id="resultDetails"></div>
+      <div class="prompt-box"><span class="prompt-label">📋 完整提示词</span><span class="prompt-text" id="fullPrompt"></span></div>
+      <div class="action-btns">
+        <button class="btn-action btn-copy" onclick="copyPrompt()">📝 复制提示词</button>
+        <button class="btn-action btn-fav" id="btnFav" onclick="toggleFavorite()">🤍 收藏</button>
+        <button class="btn-action btn-roll-again" onclick="rollGacha()">🔄 再抽一次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Favorites -->
+  <div class="fav-section" id="favSection">
+    <div class="fav-header"><span class="fav-title" id="favTitle">💾 我的收藏</span><button class="btn-fav-clear" onclick="clearFavorites()">清空</button></div>
+    <div id="favList"></div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span class="footer-text">更多好玩的小工具持续更新中 ✨</span>
+    <div class="contact-mini">
+      <span>微信 zoo2025zoo <button class="btn-copy-mini" onclick="copyText('zoo2025zoo','微信号已复制')">复制</button></span>
+      <span>QQ 3639588740 <button class="btn-copy-mini" onclick="copyText('3639588740','QQ号已复制')">复制</button></span>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Data ====================
+var TOOLS = ['Midjourney', 'Stable Diffusion', 'DALL-E', '即梦', '可灵', 'ComfyUI', '通用'];
+var GENRES = ['人物肖像', '场景概念', '动物萌宠', '科幻未来', '古风国潮', '赛博朋克', '奇幻魔法', '治愈日常', '暗黑美学', '食物饮品', '建筑设计', '抽象艺术'];
+var STYLES = ['写实摄影', '3D渲染', '二次元', '油画', '水彩', '水墨', '厚涂', '扁平', '像素', '线稿', '浮世绘', '波普'];
+var RATIOS = ['1:1 方形', '3:4 竖版', '9:16 手机', '16:9 横版', '2:3 海报'];
+var RARITIES = [
+  { name: '普通提示词', cls: 'common', weight: 55 },
+  { name: '稀有提示词', cls: 'rare', weight: 25 },
+  { name: '高光提示词', cls: 'super-rare', weight: 13 },
+  { name: '神级提示词', cls: 'legendary', weight: 7 }
+];
+var SUBJECTS = ['一位穿白色连衣裙的少女，长发被风轻轻吹起','一只毛茸茸的布偶猫，蓝色眼睛看着镜头','未来城市的空中交通，飞行汽车穿梭于高楼之间','古风少年剑客，白衣长剑，立于悬崖之巅','机械姬，半透明皮肤下可见精密齿轮和发光管线','巨大的月亮悬挂在哥特式城堡上方','森林深处的精灵，翅膀由发光的树叶组成','深海中的发光水母群，如银河般漂浮','蒸汽朋克风格的飞行器，铜管和齿轮错综复杂','樱花树下的和服少女，花瓣随风飘落','宇航员站在外星地表，远处是两个太阳','独角兽在星空下的草原奔跑','赛博格忍者，城市霓虹灯光映在装甲上','老式图书馆，阳光从彩色玻璃窗洒入','一碗热气腾腾的日式拉面，配料精致丰富','小女孩和一只巨大的龙，在云层上玩耍','抽象几何形体在虚空中漂浮，互相折射光线','竹林中的熊猫，黑白分明地坐在竹子丛中','蝴蝶落在机械表盘上，形成强烈对比','中国古代宫殿，金色琉璃瓦在夕阳下闪光','水晶洞窟内景，彩色水晶从各个方向生长','街头舞者在中途定格，汗水在空中飞溅','狐狸面具下的神秘人物，嘴角微扬','星空下的树屋，灯光温暖，烟囱冒烟'];
+var SCENES = ['日落时分的海边悬崖，海浪拍打岩石，天空被染成橙红色','繁华的东京街头，霓虹招牌和行人形成动态模糊','被遗忘的古老寺庙，藤蔓从石缝中生长','太空中漂浮的巨型空间站，星云在远处变幻','雨后的欧洲小镇，石板路反射着路灯的暖光','极光下雪原，远处的针叶林在风中摇摆','镜面湖泊，雪山完整倒映在水中','废弃工厂的屋顶，城市天际线在远处','海底宫殿遗址，阳光从水面穿透下来','秋天的枫叶林，落叶铺成红色地毯','沙漠中的绿洲，棕榈树环绕着一汪清泉','蒸汽缭绕的温泉，周围是覆雪的岩石'];
+var LIGHTINGS = ['柔和的金色侧光，创造出温暖的光影对比','赛博朋克风格的霓虹双色光，青色和品红交叉','电影感的三点式布光，人物轮廓清晰','黄昏时的逆光，人物边缘呈现金色光晕','月光从窗户倾泻，投下柔和的冷调光影','闪电瞬间照亮场景，高对比度戏剧化光影','柔光箱效果，光线均匀柔和无明显阴影','烛光摇曳，温暖跳动的光影在脸上跳舞','体积光穿过雾气，形成可见的光束','顶部天光，如美术馆般的柔和高调照明'];
+var COLORS = ['糖果色系，粉色、薄荷绿和淡紫色为主','莫兰迪灰调，低饱和度的优雅配色','黑白为主，仅保留一个彩色焦点','温暖的琥珀色和蜂蜜色，如旧照片','冷到暖的渐变，从深蓝过渡到橙红','高饱和度的原色碰撞，红蓝黄三原色','大地色系，赭石、橄榄绿和陶土色','粉彩调色板，所有颜色都被稀释过','电影青橙调色，青色阴影加橙色高光','单色调，不同深浅的蓝色构成画面'];
+var MOODS = ['宁静而梦幻的，仿佛时间放慢了','充满活力的，画面中有动感和能量','神秘而忧郁的，带着淡淡的故事感','温暖的怀旧感，像是美好回忆的片段','压迫且紧张的，空气中弥漫着不安','浪漫而温馨的，适合情侣和亲密关系','庄严神圣的，带有宗教或史诗感','俏皮可爱的，轻松愉快的视觉感受'];
+var RENDERS = ['8K超高清，细节极其丰富','电影级景深，浅景深虚化背景','微距镜头效果，极近距离拍摄','广角镜头，容纳更广阔的场景','鱼眼镜头效果，画面边缘有畸变','移轴摄影效果，如微缩模型世界','长时间曝光，光线轨迹和水流拉丝','双重曝光，两个画面叠加重合','低多边形风格，简洁的几何面构成','Unreal Engine 5 级别的实时渲染质量','Octane Render 渲染，光线反射极其真实','水彩渲染效果，颜色在纸面自然晕染'];
+
+// ==================== State ====================
+var state = { selectedTool: 'Midjourney', selectedGenre: '人物肖像', selectedStyle: '写实摄影', selectedRatio: '3:4 竖版', currentResult: null, isFavorited: false, isRolling: false };
+
+// ==================== Init ====================
+function initTags(containerId, items, selected, stateKey) {
+  var html = '';
+  items.forEach(function(item) {
+    html += '<span class="tag' + (item === selected ? ' active' : '') + '" onclick="selectTag(this,\'' + stateKey + '\',\'' + item.replace(/'/g, "\\'") + '\')">' + item + '</span>';
+  });
+  document.getElementById(containerId).innerHTML = html;
+}
+initTags('toolTags', TOOLS, state.selectedTool, 'selectedTool');
+initTags('genreTags', GENRES, state.selectedGenre, 'selectedGenre');
+initTags('styleTags', STYLES, state.selectedStyle, 'selectedStyle');
+initTags('ratioTags', RATIOS, state.selectedRatio, 'selectedRatio');
+loadFavorites();
+
+// ==================== Selection ====================
+function selectTag(el, key, val) {
+  state[key] = val;
+  var tags = el.parentElement.querySelectorAll('.tag');
+  tags.forEach(function(t) { t.classList.remove('active'); });
+  el.classList.add('active');
+}
+
+// ==================== Helpers ====================
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function weightedPick(items) {
+  var total = 0;
+  for (var i = 0; i < items.length; i++) total += items[i].weight;
+  var r = Math.random() * total;
+  for (var j = 0; j < items.length; j++) { r -= items[j].weight; if (r <= 0) return items[j]; }
+  return items[items.length - 1];
+}
+
+// ==================== Roll ====================
+function rollGacha() {
+  if (state.isRolling) return;
+  state.isRolling = true;
+  var btn = document.getElementById('btnRoll');
+  btn.textContent = '🎰 扭蛋中...';
+  btn.classList.add('rolling');
+  document.getElementById('resultArea').classList.remove('show');
+
+  setTimeout(function() {
+    var result = generatePrompt();
+    state.currentResult = result;
+    state.isFavorited = false;
+    document.getElementById('rarityBadge').textContent = result.rarity.name;
+    document.getElementById('rarityBadge').className = 'rarity-badge badge-' + result.rarity.cls;
+    document.getElementById('resultCard').className = 'result-card card-' + result.rarity.cls;
+    document.getElementById('resultTitle').textContent = result.title;
+    document.getElementById('fullPrompt').textContent = result.fullPrompt;
+    document.getElementById('btnFav').textContent = '🤍 收藏';
+    document.getElementById('btnFav').classList.remove('favorited');
+
+    var metaHtml = '<span class="meta-item">🎯 ' + state.selectedTool + '</span><span class="meta-item">🎨 ' + state.selectedGenre + '</span><span class="meta-item">✨ ' + state.selectedStyle + '</span><span class="meta-item">📐 ' + state.selectedRatio + '</span>';
+    document.getElementById('resultMeta').innerHTML = metaHtml;
+
+    var d = result.details;
+    var detailsHtml = '';
+    if (d.subject) detailsHtml += '<div class="detail-row"><span class="detail-label">主体：</span><span class="detail-text">' + d.subject + '</span></div>';
+    if (d.scene) detailsHtml += '<div class="detail-row"><span class="detail-label">场景：</span><span class="detail-text">' + d.scene + '</span></div>';
+    if (d.lighting) detailsHtml += '<div class="detail-row"><span class="detail-label">光影：</span><span class="detail-text">' + d.lighting + '</span></div>';
+    if (d.color) detailsHtml += '<div class="detail-row"><span class="detail-label">色彩：</span><span class="detail-text">' + d.color + '</span></div>';
+    if (d.mood) detailsHtml += '<div class="detail-row"><span class="detail-label">氛围：</span><span class="detail-text">' + d.mood + '</span></div>';
+    if (d.render) detailsHtml += '<div class="detail-row"><span class="detail-label">渲染：</span><span class="detail-text">' + d.render + '</span></div>';
+    document.getElementById('resultDetails').innerHTML = detailsHtml;
+
+    document.getElementById('resultArea').classList.add('show');
+    document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    state.isRolling = false;
+    btn.textContent = '🎰 抽取提示词';
+    btn.classList.remove('rolling');
+  }, 600 + Math.random() * 600);
+}
+
+function generatePrompt() {
+  var rarity = weightedPick(RARITIES);
+  var isLegendary = rarity.cls === 'legendary';
+  var isHighRarity = rarity.cls === 'super-rare' || isLegendary;
+  var subject = pick(SUBJECTS), scene = pick(SCENES), lighting = pick(LIGHTINGS), color = pick(COLORS), mood = pick(MOODS), render = pick(RENDERS);
+  var titlePrefix = isLegendary ? '✨ ' : isHighRarity ? '🔥 ' : '';
+  var titleTexts = [subject.split('，')[0] + ' · ' + state.selectedStyle, state.selectedGenre + ' · ' + scene.split('，')[0], rarity.name + ' · ' + state.selectedTool];
+  var title = titlePrefix + pick(titleTexts);
+  var tool = state.selectedTool, ratio = state.selectedRatio;
+  var promptParts = [];
+  if (tool === 'Midjourney') {
+    promptParts.push(subject + ' --ar ' + ratio.split(' ')[0]);
+    promptParts.push('in the scene of ' + scene);
+    promptParts.push('lighting: ' + lighting);
+    promptParts.push('color palette: ' + color);
+    promptParts.push('mood: ' + mood);
+    promptParts.push('render style: ' + render);
+    if (isLegendary) promptParts.push('--style raw --stylize 1000 --chaos 20');
+    else if (isHighRarity) promptParts.push('--style raw --stylize 750');
+  } else {
+    promptParts.push(subject + ', ' + scene);
+    promptParts.push(lighting + ', ' + color);
+    promptParts.push(mood + ', ' + render);
+    promptParts.push('aspect ratio ' + ratio.split(' ')[0]);
+    if (isLegendary) promptParts.push('masterpiece, best quality, highly detailed, award-winning composition');
+    else if (isHighRarity) promptParts.push('high quality, detailed, professional composition');
+  }
+  var uniqueParts = [];
+  for (var i = 0; i < promptParts.length; i++) { if (uniqueParts.indexOf(promptParts[i]) === -1) uniqueParts.push(promptParts[i]); }
+  return { title: title, details: { subject: subject, scene: scene, lighting: lighting, color: color, mood: mood, render: render }, fullPrompt: uniqueParts.join(', '), rarity: rarity };
+}
+
+// ==================== Copy ====================
+function copyPrompt() {
+  if (!state.currentResult) return;
+  copyText(state.currentResult.fullPrompt, '已复制 ✅');
+}
+
+function copyText(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() { showToast(msg); }).catch(function() { fallbackCopy(text, msg); });
+  } else { fallbackCopy(text, msg); }
+}
+function fallbackCopy(text, msg) {
+  var ta = document.createElement('textarea'); ta.value = text;
+  ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '-9999px';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); showToast(msg); } catch(e) { showToast('复制失败，请手动复制'); }
+  document.body.removeChild(ta);
+}
+
+// ==================== Favorites ====================
+function loadFavorites() {
+  try { var favs = JSON.parse(localStorage.getItem('gacha_favorites') || '[]'); renderFavorites(favs); } catch(e) { renderFavorites([]); }
+}
+function saveFavorites(favs) { localStorage.setItem('gacha_favorites', JSON.stringify(favs)); }
+function toggleFavorite() {
+  if (!state.currentResult) return;
+  var favs = JSON.parse(localStorage.getItem('gacha_favorites') || '[]');
+  if (state.isFavorited) {
+    favs = favs.filter(function(f) { return f.fullPrompt !== state.currentResult.fullPrompt; });
+    saveFavorites(favs); state.isFavorited = false;
+    document.getElementById('btnFav').textContent = '🤍 收藏';
+    showToast('已取消收藏');
+  } else {
+    favs.unshift({ resultTitle: state.currentResult.title, fullPrompt: state.currentResult.fullPrompt, rarityName: state.currentResult.rarity.name, rarityClass: state.currentResult.rarity.cls, timestamp: new Date().toLocaleString('zh-CN') });
+    saveFavorites(favs); state.isFavorited = true;
+    document.getElementById('btnFav').textContent = '💾 已收藏';
+    showToast('已收藏 💾');
+  }
+  renderFavorites(favs);
+}
+function deleteFavorite(index) {
+  var favs = JSON.parse(localStorage.getItem('gacha_favorites') || '[]');
+  favs.splice(index, 1); saveFavorites(favs); renderFavorites(favs); showToast('已删除');
+}
+function clearFavorites() {
+  if (!confirm('确定要清空所有收藏的提示词吗？')) return;
+  saveFavorites([]); renderFavorites([]); showToast('已清空');
+}
+function renderFavorites(favs) {
+  var section = document.getElementById('favSection');
+  var list = document.getElementById('favList');
+  var title = document.getElementById('favTitle');
+  if (favs.length === 0) { section.classList.remove('show'); return; }
+  section.classList.add('show');
+  title.textContent = '💾 我的收藏（' + favs.length + '）';
+  var html = '';
+  favs.forEach(function(item, i) {
+    html += '<div class="fav-item" onclick="copyText(\'' + item.fullPrompt.replace(/'/g, "\\'").replace(/\n/g, ' ') + '\',\'已复制收藏的提示词\')"><div class="fav-item-header"><span class="fav-item-title">' + item.resultTitle + '</span><span class="fav-item-badge badge-' + item.rarityClass + '">' + item.rarityName + '</span></div><span class="fav-item-prompt">' + item.fullPrompt + '</span><span class="fav-item-time">' + item.timestamp + '</span></div>';
+  });
+  list.innerHTML = html;
+}
+
+// ==================== Toast ====================
+var toastTimer;
+function showToast(msg) {
+  var toast = document.getElementById('toast');
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+}
+</script>
+</body>
+</html>

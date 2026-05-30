@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI图片拼图排版器 - 今天也是无聊的一天</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #fff5f8; color: #4a2a35; min-height: 100vh; line-height: 1.6; }
+.container { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; }
+.back-row { margin-bottom: 8px; }
+.btn-back { display: inline-flex; align-items: center; gap: 4px; padding: 8px 16px; border-radius: 18px; border: 1px solid #f0dce3; background: #fff; color: #8a6a75; font-size: 13px; cursor: pointer; text-decoration: none; }
+.btn-back:hover { border-color: #7a5aa0; color: #7a5aa0; }
+.header { text-align: center; padding: 12px 0 20px; }
+.page-title { font-size: 28px; font-weight: 800; color: #7a5aa0; display: block; letter-spacing: 1px; }
+.page-subtitle { font-size: 14px; color: #8a6a75; margin-top: 4px; display: block; }
+
+/* Section Cards */
+.section-card { background: #fff; border-radius: 16px; box-shadow: 0 2px 14px rgba(180,120,140,0.07); margin-bottom: 14px; overflow: hidden; border: 1px solid #f0dce3; }
+.section-title { padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; color: #4a2a35; cursor: pointer; }
+.section-arrow { font-size: 12px; color: #c0b0b8; transition: transform 0.25s; }
+.section-arrow.open { transform: rotate(180deg); }
+.section-body { padding: 0 18px 16px; display: none; }
+.section-body.show { display: block; }
+
+/* Upload */
+.upload-zone { border: 2px dashed #f0dce3; border-radius: 14px; padding: 24px 16px; text-align: center; background: #fff5f8; cursor: pointer; }
+.upload-zone:hover { border-color: #7a5aa0; }
+.upload-icon { font-size: 36px; display: block; }
+.upload-text { font-size: 13px; color: #8a6a75; display: block; margin-top: 6px; }
+.upload-count { font-size: 16px; font-weight: 700; color: #7a5aa0; display: block; margin-top: 6px; }
+.hint { font-size: 12px; color: #b8a0a8; margin-top: 8px; display: block; text-align: center; }
+.warn-box { margin-top: 10px; padding: 10px 14px; background: #fff8e8; border: 1px solid #f0d880; border-radius: 10px; font-size: 12px; color: #8a6a00; line-height: 1.5; }
+
+/* Thumbnails */
+.thumb-scroll { margin-top: 12px; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+.thumb-row { display: flex; gap: 8px; }
+.thumb-item { flex-shrink: 0; width: 80px; text-align: center; position: relative; background: #fff5f8; border-radius: 10px; padding: 4px; border: 1px solid #f0dce3; }
+.thumb-num { position: absolute; top: 2px; left: 6px; background: #7a5aa0; color: #fff; font-size: 11px; font-weight: 700; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 2; }
+.thumb-img { width: 68px; height: 68px; border-radius: 6px; object-fit: cover; display: block; margin: 0 auto; }
+.thumb-actions { display: flex; gap: 2px; justify-content: center; margin-top: 4px; }
+.thumb-btn { font-size: 11px; padding: 2px 8px; border-radius: 6px; border: 1px solid #f0dce3; background: #fff; color: #8a6a75; cursor: pointer; }
+.thumb-del { color: #e07070; border-color: #f0c0c0; }
+.thumb-limit-hint { margin-top: 8px; padding: 8px 14px; background: #ffe0e8; border-radius: 8px; font-size: 12px; color: #8a6a75; text-align: center; }
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.btn-sm { flex: 1; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; border: 2px solid #f0dce3; background: #fff; color: #8a6a75; text-align: center; }
+.btn-sm:hover { opacity: 0.8; }
+.btn-outline { border-color: #7a5aa0; color: #7a5aa0; background: #f8f5fb; }
+.btn-danger { color: #e07070; border-color: #f0c0c0; }
+
+/* Tags */
+.label { font-size: 13px; color: #8a6a75; margin-bottom: 8px; display: block; margin-top: 12px; }
+.label:first-child { margin-top: 0; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; padding: 7px 14px; border-radius: 16px; border: 2px solid #f0dce3; background: #fff; color: #8a6a75; font-size: 12px; cursor: pointer; user-select: none; transition: all 0.15s; }
+.tag:hover { border-color: #c0b0d8; }
+.tag.active { background: #7a5aa0; color: #fff; border-color: #7a5aa0; }
+
+/* Sliders */
+.slider-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #4a2a35; margin-top: 10px; margin-bottom: 2px; }
+.slider-val { font-size: 13px; font-weight: 600; color: #7a5aa0; }
+input[type=range] { width: 100%; margin-top: 2px; accent-color: #7a5aa0; }
+
+/* Color dots */
+.color-row { display: flex; gap: 12px; }
+.color-dot { width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; transition: all 0.15s; }
+.color-dot.active { border-color: #7a5aa0; box-shadow: 0 0 0 3px rgba(122,90,160,0.15); }
+
+/* Toggle */
+.toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 13px; color: #4a2a35; }
+.toggle-row input[type=checkbox] { width: 44px; height: 24px; accent-color: #7a5aa0; }
+.input-text { width: 100%; padding: 12px 14px; border: 2px solid #f0dce3; border-radius: 10px; font-size: 14px; color: #4a2a35; background: #fff; outline: none; margin-top: 8px; }
+.input-text:focus { border-color: #7a5aa0; }
+
+/* Estimated size */
+.estimated-size { margin-top: 10px; font-size: 13px; color: #8a6a75; padding: 10px 14px; background: #f8f5fb; border-radius: 10px; }
+.size-val { color: #7a5aa0; font-weight: 700; }
+
+/* Generate button */
+.btn-primary { width: 100%; padding: 16px; border-radius: 16px; background: linear-gradient(135deg, #9078b8, #7a5aa0); color: #fff; font-size: 18px; font-weight: 700; border: none; cursor: pointer; letter-spacing: 1px; box-shadow: 0 4px 18px rgba(122,90,160,0.25); transition: all 0.2s; }
+.btn-primary:hover { opacity: 0.9; }
+.btn-primary:active { transform: scale(0.97); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-save { background: linear-gradient(135deg, #d4a853, #e0c070); box-shadow: 0 4px 18px rgba(200,160,80,0.25); margin-top: 10px; }
+
+/* Preview */
+.preview-area { margin-top: 14px; text-align: center; display: none; }
+.preview-area.show { display: block; }
+.preview-img { width: 100%; border-radius: 12px; box-shadow: 0 3px 14px rgba(0,0,0,0.08); }
+.preview-info { display: block; font-size: 13px; color: #8a6a75; margin-top: 8px; }
+.loading-text { text-align: center; padding: 20px 0; font-size: 14px; color: #7a5aa0; display: none; }
+.loading-text.show { display: block; }
+.preview-empty { padding: 24px 0; text-align: center; font-size: 13px; color: #b8a0a8; }
+
+/* Tips */
+.tips-card { background: #f0e8f8; border-radius: 12px; padding: 14px 16px; font-size: 13px; color: #6a4a75; line-height: 2; white-space: pre-line; }
+
+/* Footer */
+.footer { text-align: center; padding: 30px 0 10px; }
+.footer-text { font-size: 13px; color: #b8a0a8; display: block; margin-bottom: 10px; }
+.contact-mini { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #b8a0a8; }
+.contact-mini span { display: flex; align-items: center; gap: 4px; }
+.btn-copy-mini { padding: 3px 10px; border-radius: 10px; border: 1px solid #f0dce3; background: #fff; color: #7a5aa0; font-size: 11px; cursor: pointer; }
+.toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(74,42,53,0.9); color: #fff; padding: 12px 28px; border-radius: 24px; font-size: 14px; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.toast.show { opacity: 1; }
+canvas { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="back-row"><a href="index.html" class="btn-back">← 返回首页</a></div>
+  <div class="header"><span class="page-title">🧩 AI图片拼图排版器</span><span class="page-subtitle">上传图片，一键生成小红书作品合集图</span></div>
+
+  <!-- 1. Upload -->
+  <div class="section-card">
+    <div class="section-title" onclick="toggleSection('secUpload')"><span>📤 上传图片</span><span class="section-arrow open" id="arrowSecUpload">▼</span></div>
+    <div class="section-body show" id="bodySecUpload">
+      <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+        <span class="upload-icon">🖼️</span>
+        <span class="upload-text">点击选择图片（累计最多100张）</span>
+        <span class="upload-count" id="uploadCount">当前已选择：0 / 100 张</span>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" multiple style="display:none" onchange="handleFiles(this)">
+      <span class="hint">🔒 图片仅在本地处理，不上传服务器。支持多次追加选择，累计最多100张。</span>
+      <div class="warn-box" id="warnBox" style="display:none"></div>
+      <div class="thumb-scroll" id="thumbScroll" style="display:none"><div class="thumb-row" id="thumbRow"></div></div>
+      <div class="thumb-limit-hint" id="thumbLimitHint" style="display:none"></div>
+      <div class="btn-row" id="thumbBtnRow" style="display:none">
+        <button class="btn-sm btn-outline" onclick="reverseImages()">🔄 反向排序</button>
+        <button class="btn-sm btn-danger" onclick="clearAllImages()">🗑 清空全部</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Layout -->
+  <div class="section-card">
+    <div class="section-title" onclick="toggleSection('secLayout')"><span>📐 布局与尺寸</span><span class="section-arrow open" id="arrowSecLayout">▼</span></div>
+    <div class="section-body show" id="bodySecLayout">
+      <span class="label">拼图布局</span>
+      <div class="tag-row" id="layoutTags"></div>
+      <span class="label">画布比例</span>
+      <div class="tag-row" id="ratioTags"></div>
+      <div class="estimated-size"><span>预计成品尺寸：</span><span class="size-val" id="estimatedSize">请先选择图片</span></div>
+      <div class="btn-row"><button class="btn-sm btn-outline" onclick="autoRecommend()">✨ 推荐排版</button></div>
+    </div>
+  </div>
+
+  <!-- 3. Style -->
+  <div class="section-card">
+    <div class="section-title" onclick="toggleSection('secStyle')"><span>🎨 样式调节</span><span class="section-arrow open" id="arrowSecStyle">▼</span></div>
+    <div class="section-body show" id="bodySecStyle">
+      <div class="slider-row"><span>图片间距</span><span class="slider-val" id="spacingVal">16</span></div>
+      <input type="range" min="0" max="32" step="4" value="16" oninput="onSlider('spacing',this.value)">
+      <div class="slider-row"><span>外边距</span><span class="slider-val" id="marginVal">16</span></div>
+      <input type="range" min="0" max="48" step="4" value="16" oninput="onSlider('margin',this.value)">
+      <div class="slider-row"><span>图片圆角</span><span class="slider-val" id="radiusVal">12</span></div>
+      <input type="range" min="0" max="36" step="4" value="12" oninput="onSlider('borderRadius',this.value)">
+      <span class="label">背景色</span>
+      <div class="color-row" id="bgColorRow"></div>
+    </div>
+  </div>
+
+  <!-- 4. Number -->
+  <div class="section-card">
+    <div class="section-title" onclick="toggleSection('secNumber')"><span>🔢 序号标注</span><span class="section-arrow open" id="arrowSecNumber">▼</span></div>
+    <div class="section-body show" id="bodySecNumber">
+      <div class="toggle-row"><span>启用序号标注</span><input type="checkbox" id="numberEnabled" checked></div>
+    </div>
+  </div>
+
+  <!-- 5. Title -->
+  <div class="section-card">
+    <div class="section-title" onclick="toggleSection('secTitle')"><span>📝 拼图标题</span><span class="section-arrow open" id="arrowSecTitle">▼</span></div>
+    <div class="section-body show" id="bodySecTitle">
+      <div class="toggle-row"><span>启用标题</span><input type="checkbox" id="titleEnabled" onchange="updateEstimate()"></div>
+      <input type="text" class="input-text" id="titleText" placeholder="例如：今日AI头像合集/乙游男主壁纸合集/第三期图包预览" oninput="updateEstimate()" style="display:none">
+      <input type="text" class="input-text" id="subtitleText" placeholder="副标题（可选）" style="display:none;margin-top:6px">
+    </div>
+  </div>
+
+  <!-- 6. Generate -->
+  <div class="section-card">
+    <div class="section-title" onclick="toggleSection('secPreview')"><span>👁 预览与保存</span><span class="section-arrow open" id="arrowSecPreview">▼</span></div>
+    <div class="section-body show" id="bodySecPreview">
+      <button class="btn-primary" id="btnGenerate" onclick="generateCollage()">🎨 生成拼图</button>
+      <div class="loading-text" id="loadingText">⏳ 正在生成拼图，请稍候…</div>
+      <div class="preview-area" id="previewArea"><img class="preview-img" id="previewImg"><span class="preview-info" id="previewInfo"></span></div>
+      <div class="preview-empty" id="previewEmpty">选择布局后点击生成拼图</div>
+      <button class="btn-primary btn-save" id="btnSave" style="display:none" onclick="downloadPNG()">💾 下载 PNG</button>
+    </div>
+  </div>
+
+  <!-- 7. Usage -->
+  <div class="section-card">
+    <div class="section-title" onclick="toggleSection('secUsage')"><span>💡 适合用途</span><span class="section-arrow" id="arrowSecUsage">▼</span></div>
+    <div class="section-body" id="bodySecUsage">
+      <div class="tips-card">• 小红书作品合集
+• AI头像九宫格
+• 壁纸合集展示
+• 客户交付预览图
+• 图包封面
+• 多图编号展示</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-text">今天也把喜欢的图拼成一张吧 🧩</span>
+    <div class="contact-mini">
+      <span>微信 zoo2025zoo <button class="btn-copy-mini" onclick="copyText('zoo2025zoo','微信号已复制')">复制</button></span>
+      <span>QQ 3639588740 <button class="btn-copy-mini" onclick="copyText('3639588740','QQ号已复制')">复制</button></span>
+    </div>
+  </div>
+</div>
+<canvas id="collageCanvas"></canvas>
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Config ====================
+var LAYOUTS = [{id:'2x2',label:'四宫格 2×2',cols:2,max:4},{id:'3x3',label:'九宫格 3×3',cols:3,max:9},{id:'auto-grid',label:'自动网格',cols:0,max:Infinity},{id:'waterfall',label:'长图拼接',cols:1,max:Infinity}];
+var RATIOS = [{id:'1:1',label:'小红书方图 1:1',w:1080,h:1080},{id:'3:4',label:'小红书竖图 3:4',w:1080,h:1440},{id:'9:16',label:'手机壁纸 9:16',w:1080,h:1920},{id:'adaptive',label:'自适应长图',w:1080,h:0}];
+var BG_COLORS = [{id:'#fff5f8',label:'奶白'},{id:'#ffe8ee',label:'浅粉'},{id:'#f5f5f5',label:'浅灰'},{id:'#1a1a1a',label:'黑色'}];
+
+// ==================== State ====================
+var images = [];
+var state = {selectedLayout:'auto-grid',selectedRatio:'adaptive',spacing:16,margin:16,borderRadius:12,selectedBgColor:'#fff5f8'};
+var generatedDataUrl = null;
+
+// ==================== Init ====================
+initTags('layoutTags', LAYOUTS.map(function(l){return {id:l.id,label:l.label};}), state.selectedLayout, 'selectedLayout');
+initTags('ratioTags', RATIOS.map(function(r){return {id:r.id,label:r.label};}), state.selectedRatio, 'selectedRatio');
+initBgColors();
+
+function initTags(id, items, selected, key) {
+  var html = '';
+  items.forEach(function(item) { html += '<span class="tag' + (item.id === selected ? ' active' : '') + '" onclick="selectTag(this,\'' + key + '\',\'' + item.id + '\')">' + item.label + '</span>'; });
+  document.getElementById(id).innerHTML = html;
+}
+function initBgColors() {
+  var html = '';
+  BG_COLORS.forEach(function(c) { html += '<div class="color-dot' + (c.id === state.selectedBgColor ? ' active' : '') + '" style="background:' + c.id + '" onclick="selectBgColor(this,\'' + c.id + '\')"></div>'; });
+  document.getElementById('bgColorRow').innerHTML = html;
+}
+function selectTag(el, key, val) { state[key] = val; var tags = el.parentElement.querySelectorAll('.tag'); tags.forEach(function(t){t.classList.remove('active');}); el.classList.add('active'); updateEstimate(); }
+function selectBgColor(el, val) { state.selectedBgColor = val; var dots = el.parentElement.querySelectorAll('.color-dot'); dots.forEach(function(d){d.classList.remove('active');}); el.classList.add('active'); }
+function onSlider(key, val) { state[key] = parseInt(val); document.getElementById(key + 'Val').textContent = val; updateEstimate(); }
+
+// ==================== Sections ====================
+function toggleSection(id) {
+  var body = document.getElementById('body' + id.charAt(0).toUpperCase() + id.slice(1));
+  var arrow = document.getElementById('arrow' + id.charAt(0).toUpperCase() + id.slice(1));
+  var isOpen = body.classList.contains('show');
+  if (isOpen) { body.classList.remove('show'); arrow.classList.remove('open'); }
+  else { body.classList.add('show'); arrow.classList.add('open'); }
+}
+
+// ==================== File Handling ====================
+function handleFiles(input) {
+  var files = Array.from(input.files);
+  var remain = 100 - images.length;
+  if (remain <= 0) { showToast('已达到100张上限'); input.value = ''; return; }
+  var toAdd = files.slice(0, remain);
+  if (files.length > remain) showToast('最多100张，已取前' + remain + '张');
+  var startIdx = images.length;
+  toAdd.forEach(function(file, i) {
+    images.push({ file: file, name: '图片_' + (startIdx + i + 1), url: URL.createObjectURL(file) });
+  });
+  input.value = '';
+  renderThumbnails();
+  updateEstimate();
+}
+
+function renderThumbnails() {
+  var scroll = document.getElementById('thumbScroll'), row = document.getElementById('thumbRow');
+  var btnRow = document.getElementById('thumbBtnRow'), hint = document.getElementById('thumbLimitHint');
+  var countEl = document.getElementById('uploadCount'), warnBox = document.getElementById('warnBox');
+  countEl.textContent = '当前已选择：' + images.length + ' / 100 张';
+  if (images.length === 0) { scroll.style.display = 'none'; btnRow.style.display = 'none'; hint.style.display = 'none'; warnBox.style.display = 'none'; return; }
+  scroll.style.display = 'block'; btnRow.style.display = 'flex';
+  var html = '';
+  var showCount = Math.min(images.length, 100);
+  for (var i = 0; i < showCount; i++) {
+    html += '<div class="thumb-item"><div class="thumb-num">' + (i+1) + '</div><img class="thumb-img" src="' + images[i].url + '" alt=""><div class="thumb-actions">' + (i > 0 ? '<span class="thumb-btn" onclick="moveImage(' + i + ',-1)">↑</span>' : '') + (i < images.length - 1 ? '<span class="thumb-btn" onclick="moveImage(' + i + ',1)">↓</span>' : '') + '<span class="thumb-btn thumb-del" onclick="deleteImage(' + i + ')">×</span></div></div>';
+  }
+  row.innerHTML = html;
+  hint.style.display = images.length > 100 ? 'block' : 'none';
+  if (images.length > 100) hint.innerHTML = '已选择 ' + images.length + ' 张图片，仅显示前100张缩略图，生成时会使用全部图片。';
+  if (images.length > 30) { warnBox.style.display = 'block'; warnBox.textContent = '⚠️ 图片较多，生成拼图可能会比较慢，建议分批生成。'; }
+  else warnBox.style.display = 'none';
+}
+
+function moveImage(index, dir) {
+  var newIdx = index + dir;
+  if (newIdx < 0 || newIdx >= images.length) return;
+  var temp = images[index]; images[index] = images[newIdx]; images[newIdx] = temp;
+  renderThumbnails();
+}
+function deleteImage(index) { images.splice(index, 1); renderThumbnails(); updateEstimate(); }
+function reverseImages() { images.reverse(); renderThumbnails(); }
+function clearAllImages() { if (images.length === 0) return; if (!confirm('确定要清空全部 ' + images.length + ' 张图片吗？')) return; images.forEach(function(img){URL.revokeObjectURL(img.url);}); images = []; renderThumbnails(); updateEstimate(); document.getElementById('previewArea').classList.remove('show'); document.getElementById('btnSave').style.display = 'none'; generatedDataUrl = null; }
+
+// ==================== Layout Helpers ====================
+function getCols() {
+  if (state.selectedLayout === '2x2') return 2;
+  if (state.selectedLayout === '3x3') return 3;
+  if (state.selectedLayout === 'waterfall') return 1;
+  if (state.selectedLayout === 'auto-grid') {
+    var n = images.length;
+    if (n <= 1) return 1; if (n <= 4) return 2; if (n <= 9) return 3; if (n <= 16) return 4; if (n <= 30) return 5; if (n <= 100) return 6; return 8;
+  }
+  return 2;
+}
+
+function getMaxImages() {
+  var found = LAYOUTS.filter(function(l){return l.id === state.selectedLayout;})[0];
+  return found ? found.max : Infinity;
+}
+
+function calculateSize(imageCount) {
+  var cols = getCols(), rows = Math.ceil(imageCount / cols);
+  var ratioConfig = RATIOS.filter(function(r){return r.id === state.selectedRatio;})[0];
+  var canvasW, canvasH;
+  if (state.selectedRatio === 'adaptive') {
+    canvasW = 1080;
+    var cellW = (canvasW - state.margin * 2 - state.spacing * (cols - 1)) / cols;
+    var cellH = cellW;
+    var imgAreaH = rows * cellH + state.spacing * (rows - 1);
+    canvasH = state.margin * 2 + imgAreaH;
+  } else if (ratioConfig && ratioConfig.h > 0) { canvasW = ratioConfig.w; canvasH = ratioConfig.h; }
+  else { canvasW = 1080; canvasH = 1080; }
+  var titleEnabled = document.getElementById('titleEnabled').checked;
+  var titleText = document.getElementById('titleText').value.trim();
+  if (titleEnabled && titleText) canvasH += 120;
+  return { width: Math.round(canvasW), height: Math.round(canvasH) };
+}
+
+function updateEstimate() {
+  if (images.length === 0) { document.getElementById('estimatedSize').textContent = '请先选择图片'; return; }
+  var titleEnabled = document.getElementById('titleEnabled').checked;
+  var titleInput = document.getElementById('titleText'), subtitleInput = document.getElementById('subtitleText');
+  titleInput.style.display = titleEnabled ? 'block' : 'none';
+  subtitleInput.style.display = titleEnabled ? 'block' : 'none';
+  try {
+    var maxImgs = getMaxImages(), n = Math.min(images.length, maxImgs);
+    var size = calculateSize(n);
+    var text = size.width + ' × ' + size.height + ' px';
+    if (size.height > 30000) text += ' ⚠️ 过高！建议分批生成或增加列数';
+    else if (size.height > 20000) text += ' ⚠️ 较高，部分设备可能保存失败';
+    document.getElementById('estimatedSize').textContent = text;
+  } catch(e) { document.getElementById('estimatedSize').textContent = '计算失败，请调整参数'; }
+}
+
+function autoRecommend() {
+  var n = images.length;
+  if (n === 0) { showToast('请先选择图片'); return; }
+  var layout, ratio;
+  if (n <= 4) { layout = '2x2'; ratio = '1:1'; }
+  else if (n <= 9) { layout = '3x3'; ratio = '1:1'; }
+  else { layout = 'auto-grid'; ratio = 'adaptive'; }
+  state.selectedLayout = layout; state.selectedRatio = ratio;
+  initTags('layoutTags', LAYOUTS.map(function(l){return {id:l.id,label:l.label};}), state.selectedLayout, 'selectedLayout');
+  initTags('ratioTags', RATIOS.map(function(r){return {id:r.id,label:r.label};}), state.selectedRatio, 'selectedRatio');
+  updateEstimate();
+  var found = LAYOUTS.filter(function(l){return l.id===layout;})[0];
+  showToast('已推荐：' + (found?found.label:layout) + ' | ' + ratio);
+}
+
+// ==================== Generate Collage ====================
+function generateCollage() {
+  if (images.length === 0) { showToast('请先选择图片'); return; }
+  var maxImgs = getMaxImages(), imagesToUse = images.slice(0, maxImgs);
+  if (images.length > maxImgs) showToast('该布局最多' + maxImgs + '张，已取前' + maxImgs + '张');
+  var size = calculateSize(imagesToUse.length);
+  if (size.height > 30000) { showToast('成品图过高（' + size.height + 'px），建议分批生成或增加列数'); return; }
+  if (size.height > 20000 && !confirm('长图高度 ' + size.height + 'px，可能保存失败。是否继续？')) return;
+
+  document.getElementById('loadingText').classList.add('show');
+  document.getElementById('btnGenerate').disabled = true;
+  document.getElementById('previewArea').classList.remove('show');
+  document.getElementById('btnSave').style.display = 'none';
+
+  setTimeout(function() { doRender(imagesToUse, size.width, size.height); }, 100);
+}
+
+function doRender(imagesToUse, canvasW, canvasH) {
+  var canvas = document.getElementById('collageCanvas');
+  canvas.width = canvasW; canvas.height = canvasH;
+  var ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = state.selectedBgColor;
+  ctx.fillRect(0, 0, canvasW, canvasH);
+
+  var cols = getCols(), rows = Math.ceil(imagesToUse.length / cols);
+  var titleEnabled = document.getElementById('titleEnabled').checked;
+  var titleText = document.getElementById('titleText').value.trim();
+  var subtitleText = document.getElementById('subtitleText').value.trim();
+  var titleOffset = (titleEnabled && titleText) ? 120 : 0;
+
+  var imgAreaX = state.margin, imgAreaY = titleOffset + state.margin;
+  var imgAreaW = canvasW - state.margin * 2, imgAreaH = canvasH - state.margin * 2 - titleOffset;
+  var cellW = (imgAreaW - state.spacing * (cols - 1)) / cols;
+  var cellH = (imgAreaH - state.spacing * (rows - 1)) / rows;
+
+  var numberEnabled = document.getElementById('numberEnabled').checked;
+  var loadedCount = 0, totalCount = imagesToUse.length;
+
+  function checkComplete() { loadedCount++; if (loadedCount >= totalCount) finishDrawing(); }
+
+  function drawCell(index) {
+    var img = new Image();
+    img.onload = function() {
+      var row = Math.floor(index / cols), col = index % cols;
+      var cx = imgAreaX + col * (cellW + state.spacing);
+      var cy = imgAreaY + row * (cellH + state.spacing);
+      drawImageCover(ctx, img, cx, cy, cellW, cellH, state.borderRadius);
+      if (numberEnabled) drawNumberBadge(ctx, index, cx, cy, cellW, cellH);
+      checkComplete();
+    };
+    img.onerror = function() { checkComplete(); };
+    img.src = imagesToUse[index].url;
+  }
+
+  // Placeholder for fixed layouts
+  var totalCells = rows * cols;
+  if (imagesToUse.length < totalCells && state.selectedLayout !== 'auto-grid' && state.selectedLayout !== 'waterfall') {
+    for (var j = 0; j < totalCells; j++) {
+      var r = Math.floor(j / cols), c = j % cols;
+      var px = imgAreaX + c * (cellW + state.spacing), py = imgAreaY + r * (cellH + state.spacing);
+      ctx.fillStyle = 'rgba(200,200,210,0.12)';
+      if (state.borderRadius > 0) { roundRect(ctx, px, py, cellW, cellH, state.borderRadius); ctx.fill(); }
+      else ctx.fillRect(px, py, cellW, cellH);
+    }
+  }
+
+  for (var i = 0; i < imagesToUse.length; i++) drawCell(i);
+
+  function finishDrawing() {
+    // Title
+    if (titleEnabled && titleText) {
+      ctx.fillStyle = '#fff5f8'; ctx.fillRect(0, 0, canvasW, 120);
+      ctx.fillStyle = '#4a2a35'; ctx.font = 'bold 42px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(titleText, canvasW / 2, subtitleText ? 42 : 60);
+      if (subtitleText) { ctx.fillStyle = '#8a6a75'; ctx.font = '22px sans-serif'; ctx.fillText(subtitleText, canvasW / 2, 84); }
+    }
+
+    generatedDataUrl = canvas.toDataURL('image/png');
+    var previewImg = document.getElementById('previewImg');
+    previewImg.src = generatedDataUrl;
+    document.getElementById('previewInfo').textContent = '成品尺寸：' + canvasW + ' × ' + canvasH + ' px';
+    document.getElementById('previewArea').classList.add('show');
+    document.getElementById('btnSave').style.display = 'block';
+    document.getElementById('previewEmpty').style.display = 'none';
+    document.getElementById('loadingText').classList.remove('show');
+    document.getElementById('btnGenerate').disabled = false;
+    showToast('拼图生成完成 ✨');
+  }
+}
+
+// ==================== Canvas Helpers ====================
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+}
+
+function drawImageCover(ctx, img, x, y, w, h, radius) {
+  ctx.save();
+  if (radius > 0) { roundRect(ctx, x, y, w, h, radius); ctx.clip(); }
+  var imgRatio = img.width / img.height, cellRatio = w / h, sx, sy, sw, sh;
+  if (imgRatio > cellRatio) { sh = img.height; sw = img.height * cellRatio; sx = (img.width - sw) / 2; sy = 0; }
+  else { sw = img.width; sh = img.width / cellRatio; sx = 0; sy = (img.height - sh) / 2; }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  ctx.restore();
+}
+
+function drawNumberBadge(ctx, index, x, y, cellW, cellH) {
+  var num = index + 1;
+  var text = num < 10 ? '0' + num : String(num);
+  if (num >= 100) text = String(num);
+  var size = 28, offsetX = 10, offsetY = 10;
+  ctx.save(); ctx.globalAlpha = 0.9;
+  var bx = x + offsetX, by = y + offsetY;
+  ctx.fillStyle = '#7a5aa0'; ctx.beginPath(); ctx.arc(bx + size/2, by + size/2, size/2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.fillText(text, bx + size/2, by + size/2);
+  ctx.restore();
+}
+
+// ==================== Download ====================
+function downloadPNG() {
+  if (!generatedDataUrl) { showToast('请先生成拼图'); return; }
+  var link = document.createElement('a');
+  link.download = 'collage_' + Date.now() + '.png';
+  link.href = generatedDataUrl;
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  showToast('下载中…');
+}
+
+// ==================== Helpers ====================
+function copyText(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function(){showToast(msg);}).catch(function(){fallbackCopy(text,msg);}); }
+  else fallbackCopy(text, msg);
+}
+function fallbackCopy(text, msg) { var ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='-9999px'; document.body.appendChild(ta); ta.focus(); ta.select(); try{document.execCommand('copy');showToast(msg);}catch(e){showToast('复制失败，请手动复制');} document.body.removeChild(ta); }
+var toastTimer;
+function showToast(msg) { var toast = document.getElementById('toast'); toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function(){toast.classList.remove('show');}, 1800); }
+</script>
+</body>
+</html>
